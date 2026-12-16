@@ -12,7 +12,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Eco
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.anshul.dietplan.R
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.*
@@ -68,7 +70,7 @@ fun AboutScreen(onBack: () -> Unit, model: UpdatesViewModel = viewModel()) {
                     ).padding(22.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Default.Eco, null, Modifier.size(38.dp), tint = Color(0xFFC0ED9E))
+                    Image(painterResource(R.drawable.ic_diet_plan), null, Modifier.size(56.dp))
                     Text("Panchang Diet Planner", color = Color.White,
                         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text("Version ${BuildConfig.VERSION_NAME}  ·  Build ${BuildConfig.VERSION_CODE}  ·  ${BuildConfig.BUILD_TYPE}",

@@ -6,6 +6,8 @@
 
     <application
         android:name=".DietApplication"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="true"
         android:label="Panchang Diet Planner"
         android:supportsRtl="true"
