@@ -76,14 +76,23 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          for var in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+          for var in KEYSTORE_BASE64 STORE_PASSWORD KEY_PASSWORD; do
             if [[ -z "${!var}" ]]; then echo "::error::Missing $var"; exit 1; fi
           done
           key=$(mktemp "$RUNNER_TEMP/keystore.XXXXXX")
           trap 'rm -f "$key"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$key"
           unset KEYSTORE_BASE64
-          "$TOOLS/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
+          # apksigner refuses ambiguous keystores when no alias is supplied.
+          alias_args=()
+          if [[ -n "$KEY_ALIAS" ]] && keytool -J-Duser.language=en -list -v \
+            -keystore "$key" -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" 2>/dev/null | \
+            grep -F 'PrivateKeyEntry' >/dev/null; then
+            alias_args=(--ks-key-alias "$KEY_ALIAS")
+          else
+            echo "::notice::No matching private-key alias. Requiring a single key."
+          fi
+          "$TOOLS/apksigner" sign --ks "$key" "${alias_args[@]}" \
             --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
             --out "$APK" "$RUNNER_TEMP/aligned.apk"
       - name: Verify signature, alignment and SHA-256
