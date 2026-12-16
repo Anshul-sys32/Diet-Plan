@@ -1,0 +1,62 @@
+Diet-Plan Proprietary Software License
+Version 1.0 — Effective December 16, 2026
+
+Copyright (c) 2026 Anshul Chauhan (Fameless).
+All rights reserved.
+
+1. Scope and ownership
+Diet-Plan is proprietary software owned by Anshul Chauhan
+(the "Owner"). This notice applies to the original source code, object code,
+documentation, designs and assets to the extent owned or controlled by the
+Owner (the "Software"). All intellectual property rights in those materials
+are reserved. Access to or use of the Software does not transfer ownership.
+
+2. Authorized use
+Users may install and use official Diet-Plan releases for their intended
+purpose, including personal and professional diet planning, subject to
+applicable terms. Users may build or install the Software from source only
+to the extent expressly authorized by the Owner. Such permission does
+not grant general rights to reuse the source code.
+Authorized developers may access and work on the Software only within the
+scope of the Owner's permission. Access to a repository, by itself, grants no
+additional rights. No restriction in this notice overrides rights provided by
+applicable hosting-platform terms, prior licenses, or mandatory law.
+
+3. Restrictions
+Except as expressly permitted by the Owner, an applicable third-party or
+prior license, applicable hosting-platform terms, or mandatory law, no person
+may copy, modify, adapt, create derivative works from, disclose, publish,
+redistribute, sublicense, sell, independently host, deploy, or commercially
+exploit the proprietary Software itself or its source code. Unauthorized
+reverse engineering, decompilation, disassembly, removal of proprietary
+notices, and unauthorized use of product branding are prohibited to the
+extent permitted by applicable law. These restrictions do not prevent the
+authorized use described in section 2.
+
+4. Confidentiality
+Non-public proprietary source code, documentation and technical information
+must not be disclosed to unauthorized parties. Authorized recipients must
+comply with any applicable confidentiality agreement. This provision does not
+apply to lawfully public material or disclosures required or protected by law.
+
+5. Third-party materials and prior releases
+Third-party software, assets and contributions remain subject to their
+applicable licenses and copyright notices. This license does not claim
+ownership of materials belonging to others. Nothing in this notice restricts
+rights already validly granted under previous licenses.
+Existing third-party notices must be preserved and applicable license
+obligations must be satisfied.
+
+6. Commercial and other permissions
+The Owner reserves the right to grant separate licenses, authorize deployments,
+commercialize the Software and determine its distribution and pricing.
+No implied license is granted. Requests for permission may be directed to
+the Owner via https://github.com/Anshul-sys32.
+
+7. Disclaimer
+To the maximum extent permitted by applicable law, the Software is provided
+"AS IS" without warranties, express or implied, unless otherwise agreed in
+writing. Nothing in this notice excludes liability or limits rights that
+cannot lawfully be excluded or limited.
+
+All rights not expressly granted are reserved by Anshul Chauhan.
