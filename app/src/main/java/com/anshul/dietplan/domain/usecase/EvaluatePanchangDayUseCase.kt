@@ -26,6 +26,9 @@ class EvaluatePanchangDayUseCase {
         if (rules.baseDietType == BaseDietType.PURE_VEG) {
             return ResolvedDayDiet.PURE_VEG to "Pure Vegetarian Profile"
         }
+        if (rules.baseDietType == BaseDietType.NON_VEG) {
+            return ResolvedDayDiet.NON_VEG_ALLOWED to "Unrestricted Non-Veg Profile (${panchang.tithiName})"
+        }
 
         val reasons = mutableListOf<String>()
 
