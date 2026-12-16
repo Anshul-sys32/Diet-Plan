@@ -111,6 +111,10 @@ class MainViewModel(
         initialValue = DietUiState()
     )
 
+    fun setAlerts(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setAlerts(enabled) }
+    }
+
     fun checkMeal(day: TrackedDay, slot: Int, checked: Boolean) {
         val date = day.plan.panchang.date
         if (date.isAfter(LocalDate.now()) || day !== uiState.value.day) return

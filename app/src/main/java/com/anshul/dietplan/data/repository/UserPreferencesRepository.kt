@@ -12,6 +12,9 @@ import com.anshul.dietplan.domain.usecase.BaseDietType
 import com.anshul.dietplan.domain.usecase.UserPanchangRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import androidx.work.ExistingWorkPolicy
+import com.anshul.dietplan.notifications.PanchangAlerts
 import java.time.DayOfWeek
 
 private val Context.dataStore by preferencesDataStore(name = "user_diet_prefs")
@@ -46,6 +49,7 @@ data class UserProfileState(
     val vegOnPradosh: Boolean = true,
     val vegOnPurnima: Boolean = true,
     val vegOnAmavasya: Boolean = true,
+    val alertsEnabled: Boolean = false,
     val vegOnFestivals: Boolean = true
 ) {
     fun toPanchangRules(): UserPanchangRules = UserPanchangRules(
@@ -76,6 +80,8 @@ class UserPreferencesRepository(private val context: Context) {
         val PRADOSH = booleanPreferencesKey("pradosh")
         val PURNIMA = booleanPreferencesKey("purnima")
         val AMAVASYA = booleanPreferencesKey("amavasya")
+        val ALERTS = booleanPreferencesKey("morning_alerts")
+        val LAST_ALERT = stringPreferencesKey("last_alert_date")
         val FESTIVALS = booleanPreferencesKey("festivals")
     }
 
@@ -99,8 +105,21 @@ class UserPreferencesRepository(private val context: Context) {
             vegOnPradosh = prefs[Keys.PRADOSH] ?: true,
             vegOnPurnima = prefs[Keys.PURNIMA] ?: true,
             vegOnAmavasya = prefs[Keys.AMAVASYA] ?: true,
+            alertsEnabled = prefs[Keys.ALERTS] ?: false,
             vegOnFestivals = prefs[Keys.FESTIVALS] ?: true
         )
+    }
+
+    suspend fun setAlerts(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.ALERTS] = enabled }
+        if (enabled) PanchangAlerts.schedule(context, ExistingWorkPolicy.KEEP)
+        else PanchangAlerts.cancel(context)
+    }
+
+    suspend fun alreadyNotified(date: String) = context.dataStore.data.first()[Keys.LAST_ALERT] == date
+
+    suspend fun markNotified(date: String) {
+        context.dataStore.edit { it[Keys.LAST_ALERT] = date }
     }
 
     suspend fun updateProfile(

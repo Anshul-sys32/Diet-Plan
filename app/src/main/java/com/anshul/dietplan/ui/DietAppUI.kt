@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import com.anshul.dietplan.ui.dashboard.MealCard
+import com.anshul.dietplan.ui.panchang.MorningAlertSwitch
 import com.anshul.dietplan.ui.dashboard.MacroSummaryCard
 import com.anshul.dietplan.domain.usecase.TrackedDay
 import androidx.compose.material.icons.Icons
@@ -78,6 +79,7 @@ fun DietPlannerApp(viewModel: MainViewModel) {
                 )
                 1 -> PanchangRulesScreen(
                     state = state,
+                    onAlerts = viewModel::setAlerts,
                     onToggleWeekday = viewModel::toggleWeekdayRestriction,
                     onUpdateRules = viewModel::updateRules
                 )
@@ -199,6 +201,7 @@ fun PanchangStatusBanner(plan: DailyDietPlan) {
 @Composable
 fun PanchangRulesScreen(
     state: DietUiState,
+    onAlerts: (Boolean) -> Unit,
     onToggleWeekday: (DayOfWeek) -> Unit,
     onUpdateRules: (
         BaseDietType, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean
@@ -245,6 +248,7 @@ fun PanchangRulesScreen(
         }
 
         if (profile.baseDietType == BaseDietType.PANCHANG_FLEX || profile.baseDietType == BaseDietType.EGGETARIAN) {
+            item { MorningAlertSwitch(profile.alertsEnabled, onAlerts) }
             item {
                 Text("Weekly Pure-Veg Days", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
