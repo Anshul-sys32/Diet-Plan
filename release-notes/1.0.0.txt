@@ -1,0 +1,5 @@
+Plan meals around your dietary profile, weekdays, tithis and selected festivals. Swap foods while keeping the displayed protein target, then check off meals to track calories and protein.
+
+Enable optional 6 AM reminders in Panchang Rules. Open the info icon for About & updates, release notes and future APK downloads.
+
+Requires Android 8.0 or newer. Tithi is estimated at 6 AM local time. Reminder delivery may be delayed by Android.

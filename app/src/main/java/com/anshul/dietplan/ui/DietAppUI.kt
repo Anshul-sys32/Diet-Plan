@@ -12,6 +12,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.anshul.dietplan.ui.about.AboutScreen
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material3.*
@@ -36,12 +39,22 @@ import java.util.Locale
 @Composable
 fun DietPlannerApp(viewModel: MainViewModel) {
     val state by viewModel.uiState.collectAsState()
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var about by rememberSaveable { mutableStateOf(false) }
+    if (about) {
+        AboutScreen(onBack = { about = false })
+        return
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Panchang Diet Planner", fontWeight = FontWeight.Bold) }
+                title = { Text("Panchang Diet Planner", fontWeight = FontWeight.Bold) },
+                actions = {
+                    IconButton(onClick = { about = true }) {
+                        Icon(Icons.Default.Info, contentDescription = "About & updates")
+                    }
+                }
             )
         },
         bottomBar = {
