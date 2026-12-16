@@ -2,6 +2,7 @@ package com.anshul.dietplan.data.panchang
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.math.floor
 import kotlin.math.sin
 
@@ -30,10 +31,12 @@ object AstronomicalTithiCalculator {
         "Ekadashi", "Dwadashi", "Trayodashi", "Chaturdashi", "Amavasya"
     )
 
-    /**
-     * Computes Udaya Tithi at 06:00 AM IST (00:30 UTC).
-     */
-    fun getPanchangForDate(date: LocalDate, utcOffsetHours: Double = 5.5): PanchangDayInfo {
+    /** Approximate tithi at 06:00 local time, not location-specific sunrise. */
+    fun getPanchangForDate(
+        date: LocalDate,
+        utcOffsetHours: Double = date.atTime(6, 0).atZone(ZoneId.systemDefault())
+            .offset.totalSeconds / 3600.0
+    ): PanchangDayInfo {
         val jd = toJulianDay(date, localHour = 6.0, utcOffsetHours = utcOffsetHours)
         val d = jd - 2451545.0 // Days since J2000.0
 
@@ -48,6 +51,7 @@ object AstronomicalTithiCalculator {
         // Moon mean longitude & anomaly
         val moonMeanLong = normalizeDegrees(218.3165 + 13.176396 * d)
         val moonAnomaly = normalizeDegrees(134.963 + 13.064993 * d)
+        val latitudeArgument = Math.toRadians(normalizeDegrees(93.272 + 13.229350 * d))
         val moonAnomalyRad = Math.toRadians(moonAnomaly)
         val elongationMeanRad = Math.toRadians(normalizeDegrees(moonMeanLong - sunLongitude))
 
@@ -55,7 +59,10 @@ object AstronomicalTithiCalculator {
             moonMeanLong +
                 6.289 * sin(moonAnomalyRad) -
                 1.274 * sin(moonAnomalyRad - 2 * elongationMeanRad) +
-                0.658 * sin(2 * elongationMeanRad)
+                0.658 * sin(2 * elongationMeanRad) +
+                0.214 * sin(2 * moonAnomalyRad) -
+                0.186 * sin(sunAnomalyRad) -
+                0.114 * sin(2 * latitudeArgument)
         )
 
         val phaseAngle = normalizeDegrees(moonLongitude - sunLongitude)

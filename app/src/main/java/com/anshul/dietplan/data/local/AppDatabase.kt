@@ -5,11 +5,13 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import androidx.room.migration.Migration
 
-@Database(entities = [FoodItemEntity::class], version = 1, exportSchema = false)
+@Database(
+    entities = [FoodItemEntity::class, DailyLogEntity::class, MealSwapEntity::class],
+    version = 2,
+    exportSchema = false
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dietDao(): DietDao
 
@@ -17,25 +19,38 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
-        fun getInstance(context: Context): AppDatabase {
-            return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "panchang_diet.db"
-                )
-                    .addCallback(object : Callback() {
-                        override fun onCreate(db: SupportSQLiteDatabase) {
-                            super.onCreate(db)
-                            CoroutineScope(Dispatchers.IO).launch {
-                                INSTANCE?.dietDao()?.insertAll(SeedFoods.INITIAL_FOODS)
-                            }
-                        }
-                    })
-                    .build()
-                INSTANCE = instance
-                instance
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE daily_logs (
+                        date TEXT NOT NULL, slot INTEGER NOT NULL,
+                        snapshot TEXT NOT NULL, PRIMARY KEY(date, slot)
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    CREATE TABLE meal_swaps (
+                        date TEXT NOT NULL, slot INTEGER NOT NULL,
+                        original TEXT NOT NULL, replacement TEXT NOT NULL,
+                        PRIMARY KEY(date, slot, original)
+                    )
+                """.trimIndent())
+                // Only collapse exact copies of bundled foods from the old double seed.
+                for (food in SeedFoods.INITIAL_FOODS) {
+                    db.execSQL("""
+                        DELETE FROM food_items WHERE name = ? AND id NOT IN (
+                            SELECT MIN(id) FROM food_items WHERE name = ?
+                            GROUP BY category, caloriesPer100g, proteinPer100g,
+                                     carbsPer100g, fatsPer100g, unitLabel
+                        )
+                    """.trimIndent(), arrayOf(food.name, food.name))
+                }
             }
+        }
+
+        fun getInstance(context: Context): AppDatabase = INSTANCE ?: synchronized(this) {
+            INSTANCE ?: Room.databaseBuilder(
+                context.applicationContext, AppDatabase::class.java, "panchang_diet.db"
+            ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
         }
     }
 }

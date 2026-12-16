@@ -3,6 +3,10 @@ package com.anshul.dietplan.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.anshul.dietplan.ui.dashboard.MealCard
+import com.anshul.dietplan.ui.dashboard.MacroSummaryCard
+import com.anshul.dietplan.domain.usecase.TrackedDay
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -20,7 +24,6 @@ import com.anshul.dietplan.data.repository.ActivityLevel
 import com.anshul.dietplan.data.repository.FitnessGoal
 import com.anshul.dietplan.domain.usecase.BaseDietType
 import com.anshul.dietplan.domain.usecase.DailyDietPlan
-import com.anshul.dietplan.domain.usecase.PlannedMeal
 import com.anshul.dietplan.domain.usecase.ResolvedDayDiet
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -69,7 +72,9 @@ fun DietPlannerApp(viewModel: MainViewModel) {
                     state = state,
                     onPrevDay = { viewModel.shiftDate(-1) },
                     onNextDay = { viewModel.shiftDate(1) },
-                    onToday = { viewModel.selectDate(LocalDate.now()) }
+                    onToday = { viewModel.selectDate(LocalDate.now()) },
+                    onCheck = viewModel::checkMeal,
+                    onSwap = viewModel::swapFood
                 )
                 1 -> PanchangRulesScreen(
                     state = state,
@@ -90,9 +95,12 @@ fun DailyPlanScreen(
     state: DietUiState,
     onPrevDay: () -> Unit,
     onNextDay: () -> Unit,
-    onToday: () -> Unit
+    onToday: () -> Unit,
+    onCheck: (TrackedDay, Int, Boolean) -> Unit,
+    onSwap: (TrackedDay, Int, Int, String) -> Unit
 ) {
-    val plan = state.dailyPlan ?: return
+    val day = state.day ?: return
+    val plan = day.plan
     val formatter = DateTimeFormatter.ofPattern("EEE, dd MMM yyyy")
 
     LazyColumn(
@@ -132,10 +140,10 @@ fun DailyPlanScreen(
         }
 
         item { PanchangStatusBanner(plan) }
-        item { MacroSummaryCard(plan) }
+        item { MacroSummaryCard(day) }
 
-        items(plan.meals) { meal ->
-            MealCard(meal)
+        itemsIndexed(plan.meals) { slot, _ ->
+            MealCard(day, slot, onCheck, onSwap)
         }
     }
 }
@@ -183,63 +191,6 @@ fun PanchangStatusBanner(plan: DailyDietPlan) {
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.DarkGray
             )
-        }
-    }
-}
-
-@Composable
-fun MacroSummaryCard(plan: DailyDietPlan) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Daily Nutrition Targets vs Planned", fontWeight = FontWeight.Bold)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                MacroStat("Calories", "${plan.plannedCalories} / ${plan.targetMacros.calories} kcal")
-                MacroStat("Protein", "${plan.plannedProtein} / ${plan.targetMacros.proteinGrams}g")
-                MacroStat("Carbs", "${plan.plannedCarbs}g")
-                MacroStat("Fats", "${plan.plannedFats}g")
-            }
-        }
-    }
-}
-
-@Composable
-fun MacroStat(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-fun MealCard(meal: PlannedMeal) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text(meal.slotTitle, fontWeight = FontWeight.Bold)
-                    Text(meal.timing, style = MaterialTheme.typography.labelSmall)
-                }
-                Text(
-                    "${meal.totalCalories} kcal • ${meal.totalProtein}g P",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            HorizontalDivider()
-            meal.items.forEach { item ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("• ${item.foodName} (${item.grams}g)", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "${item.protein}g P",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
         }
     }
 }
@@ -293,12 +244,12 @@ fun PanchangRulesScreen(
             }
         }
 
-        if (profile.baseDietType != BaseDietType.PURE_VEG) {
+        if (profile.baseDietType == BaseDietType.PANCHANG_FLEX || profile.baseDietType == BaseDietType.EGGETARIAN) {
             item {
                 Text("Weekly Pure-Veg Days", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DayOfWeek.entries.forEach { day ->
+                    DayOfWeek.values().forEach { day ->
                         FilterChip(
                             selected = day in profile.restrictedWeekdays,
                             onClick = { onToggleWeekday(day) },
@@ -356,7 +307,12 @@ fun PanchangRulesScreen(
                         )
                     }
                     Text(
-                        text = if (day.resolvedDiet == ResolvedDayDiet.NON_VEG_ALLOWED) "Non-Veg" else "Veg",
+                        text = when (day.resolvedDiet) {
+                            ResolvedDayDiet.NON_VEG_ALLOWED -> "Non-Veg"
+                            ResolvedDayDiet.EGGS_ONLY -> "Eggs"
+                            ResolvedDayDiet.PURE_VEG -> "Veg"
+                            ResolvedDayDiet.FALAHARI_VRAT -> "Vrat"
+                        },
                         fontWeight = FontWeight.Bold,
                         color = if (day.resolvedDiet == ResolvedDayDiet.NON_VEG_ALLOWED) Color(0xFFC62828) else Color(0xFF2E7D32)
                     )

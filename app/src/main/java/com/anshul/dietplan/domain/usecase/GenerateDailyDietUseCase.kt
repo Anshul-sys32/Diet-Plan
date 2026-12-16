@@ -55,14 +55,7 @@ class GenerateDailyDietUseCase {
             val g = ((baseGrams * scale) / 5.0).roundToInt() * 5
             val finalG = g.coerceAtLeast(if (baseGrams <= 10) baseGrams else 15)
             return if (f != null) {
-                MealItem(
-                    foodName = f.name,
-                    grams = finalG,
-                    calories = ((f.caloriesPer100g * finalG) / 100.0).roundToInt(),
-                    protein = ((f.proteinPer100g * finalG) / 100.0).roundToInt(),
-                    carbs = ((f.carbsPer100g * finalG) / 100.0).roundToInt(),
-                    fats = ((f.fatsPer100g * finalG) / 100.0).roundToInt()
-                )
+                f.portion(finalG)
             } else {
                 MealItem(name, finalG, 0, 0, 0, 0)
             }
