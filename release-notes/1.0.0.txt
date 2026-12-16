@@ -2,4 +2,6 @@ Plan meals around your dietary profile, weekdays, tithis and selected festivals.
 
 Enable optional 6 AM reminders in Panchang Rules. Open the info icon for About & updates, release notes and future APK downloads.
 
-Install Diet-Plan-v1.0.0.apk on Android 8.0 or newer. The accompanying .sha256 file contains the download checksum. Tithi is estimated at 6 AM local time. Reminder delivery may be delayed by Android.
+Install Diet-Plan-v1.0.0.apk on Android 8.0 or newer. The accompanying .sha256 file contains the download checksum.
+
+Tithi is estimated at 6 AM local time. Reminder delivery may be delayed by Android.

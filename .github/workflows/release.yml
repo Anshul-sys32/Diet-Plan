@@ -92,8 +92,10 @@ jobs:
           else
             echo "::notice::No matching private-key alias. Requiring a single key."
           fi
-          "$TOOLS/apksigner" sign --ks "$key" "${alias_args[@]}" \
-            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+          # Use apksigner's shared-password default. If the key has its own
+          # password, apksigner reads it from stdin without exposing it in argv.
+          printf '%s\n' "$KEY_PASSWORD" | "$TOOLS/apksigner" sign \
+            --ks "$key" "${alias_args[@]}" --ks-pass env:STORE_PASSWORD \
             --out "$APK" "$RUNNER_TEMP/aligned.apk"
       - name: Verify signature, alignment and SHA-256
         shell: bash
