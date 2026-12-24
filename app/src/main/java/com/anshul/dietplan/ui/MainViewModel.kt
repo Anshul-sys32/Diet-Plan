@@ -158,7 +158,6 @@ class MainViewModel(
 
     fun addWater(amountMl: Int) {
         val date = uiState.value.selectedDate.toString()
-        if (uiState.value.selectedDate != LocalDate.now()) return
         viewModelScope.launch {
             val next = (uiState.value.waterIntakeMl + amountMl).coerceIn(0, 20_000)
             dietDao.saveWaterIntake(WaterIntakeEntity(date, next))
