@@ -6,12 +6,16 @@ import androidx.lifecycle.viewModelScope
 import com.anshul.dietplan.data.local.DietDao
 import com.anshul.dietplan.data.local.DailyLogEntity
 import com.anshul.dietplan.data.local.MealSwapEntity
+import com.anshul.dietplan.data.local.WaterIntakeEntity
 import com.anshul.dietplan.domain.usecase.MealTracking
 import com.anshul.dietplan.domain.usecase.TrackedDay
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.collectLatest
 import com.anshul.dietplan.data.local.SeedFoods
 import com.anshul.dietplan.data.panchang.AstronomicalTithiCalculator
 import com.anshul.dietplan.data.panchang.FestivalRegistry
+import com.anshul.dietplan.data.panchang.OnlinePanchangRepository
+import com.anshul.dietplan.data.panchang.toPanchangDayInfo
 import com.anshul.dietplan.data.repository.ActivityLevel
 import com.anshul.dietplan.data.repository.FitnessGoal
 import com.anshul.dietplan.data.repository.UserPreferencesRepository
@@ -42,7 +46,10 @@ data class DietUiState(
     val selectedDate: LocalDate = LocalDate.now(),
     val profile: UserProfileState = UserProfileState(),
     val day: TrackedDay? = null,
-    val upcomingDays: List<UpcomingDayPreview> = emptyList()
+    val upcomingDays: List<UpcomingDayPreview> = emptyList(),
+    val waterIntakeMl: Int = 0,
+    val panchangIsOnline: Boolean = false,
+    val panchangUpdatedAt: Long? = null
 )
 
 class MainViewModel(
@@ -53,6 +60,7 @@ class MainViewModel(
     private val evaluatePanchang = EvaluatePanchangDayUseCase()
     private val macroCalculator = MacroCalculatorUseCase()
     private val generateDiet = GenerateDailyDietUseCase()
+    private val onlinePanchang = OnlinePanchangRepository()
 
     private val selectedDateFlow = MutableStateFlow(LocalDate.now())
 
@@ -60,52 +68,85 @@ class MainViewModel(
         viewModelScope.launch {
             dietDao.seedIfEmpty()
         }
+        viewModelScope.launch {
+            combine(selectedDateFlow, prefsRepo.userStateFlow) { date, profile ->
+                date to profile
+            }.collectLatest { (date, profile) ->
+                val cached = dietDao.getPanchang(date.toString(), profile.panchangLocationKey)
+                val cacheExpired = cached == null ||
+                    System.currentTimeMillis() - cached.fetchedAt > 12L * 60L * 60L * 1000L
+                if (cacheExpired) {
+                    runCatching {
+                        onlinePanchang.fetch(
+                            date = date,
+                            locationKey = profile.panchangLocationKey,
+                            locationName = profile.locationName,
+                            latitude = profile.latitude,
+                            longitude = profile.longitude
+                        )
+                    }.onSuccess { dietDao.savePanchang(it) }
+                }
+            }
+        }
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<DietUiState> = selectedDateFlow.flatMapLatest { date ->
-        combine(
-            prefsRepo.userStateFlow,
-            dietDao.observeAllFoods(),
-            dietDao.observeLogs(date.toString()),
-            dietDao.observeSwaps(date.toString())
-        ) { profile, foods, logs, swaps ->
-            val activeFoods = foods.ifEmpty { SeedFoods.INITIAL_FOODS }
-            val rules = profile.toPanchangRules()
-            val panchang = AstronomicalTithiCalculator.getPanchangForDate(date)
-            val (resolvedDiet, reason) = evaluatePanchang(panchang, rules)
-            val targetMacros = macroCalculator(profile)
+        prefsRepo.userStateFlow.flatMapLatest { profile ->
+            combine(
+                dietDao.observeAllFoods(),
+                dietDao.observeLogs(date.toString()),
+                dietDao.observeSwaps(date.toString()),
+                dietDao.observePanchangForDate(date.toString()),
+                dietDao.observeWaterIntake(date.toString())
+            ) { foods, logs, swaps, panchangRows, water ->
+                val activeFoods = foods.ifEmpty { SeedFoods.INITIAL_FOODS }
+                val rules = profile.toPanchangRules()
+                val cachedPanchang = panchangRows.firstOrNull {
+                    it.locationKey == profile.panchangLocationKey
+                }
+                val panchang = cachedPanchang?.toPanchangDayInfo()
+                    ?: AstronomicalTithiCalculator.getPanchangForDate(date)
+                val (resolvedDiet, reason) = evaluatePanchang(panchang, rules)
+                val targetMacros = macroCalculator(profile)
 
-            val plan = generateDiet(
-                panchang = panchang,
-                resolvedDiet = resolvedDiet,
-                statusReason = reason,
-                target = targetMacros,
-                includeSupplements = profile.includeSupplements,
-                foods = activeFoods
-            )
+                val plan = generateDiet(
+                    panchang = panchang,
+                    resolvedDiet = resolvedDiet,
+                    statusReason = reason,
+                    target = targetMacros,
+                    includeSupplements = profile.includeSupplements,
+                    foods = activeFoods,
+                    selectedFoodAdditions = profile.selectedFoodAdditions
+                )
 
-            val upcoming = (0L..13L).map { offset ->
-                val d = LocalDate.now().plusDays(offset)
-                val p = AstronomicalTithiCalculator.getPanchangForDate(d)
-                val (mode, r) = evaluatePanchang(p, rules)
-                UpcomingDayPreview(
-                    date = d,
-                    tithiName = p.tithiName,
-                    festivalName = FestivalRegistry.getFestivalName(d),
-                    resolvedDiet = mode,
-                    reason = r
+                val upcoming = (0L..13L).map { offset ->
+                    val d = LocalDate.now().plusDays(offset)
+                    val p = AstronomicalTithiCalculator.getPanchangForDate(d)
+                    val (mode, r) = evaluatePanchang(p, rules)
+                    UpcomingDayPreview(
+                        date = d,
+                        tithiName = p.tithiName,
+                        festivalName = FestivalRegistry.getFestivalName(d),
+                        resolvedDiet = mode,
+                        reason = r
+                    )
+                }
+
+                DietUiState(
+                    selectedDate = date,
+                    profile = profile,
+                    day = MealTracking(activeFoods).resolve(
+                        plan, logs.associate { it.slot to it.meal() }, swaps
+                    ),
+                    upcomingDays = upcoming,
+                    waterIntakeMl = water?.milliliters ?: 0,
+                    panchangIsOnline = cachedPanchang != null,
+                    panchangUpdatedAt = cachedPanchang?.fetchedAt
                 )
             }
-
-            DietUiState(
-                selectedDate = date,
-                profile = profile,
-                day = MealTracking(activeFoods).resolve(plan, logs.associate { it.slot to it.meal() }, swaps),
-                upcomingDays = upcoming
-            )
         }
-    }.stateIn(
+    }    }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = DietUiState()
@@ -113,6 +154,39 @@ class MainViewModel(
 
     fun setAlerts(enabled: Boolean) {
         viewModelScope.launch { prefsRepo.setAlerts(enabled) }
+    }
+
+    fun addWater(amountMl: Int) {
+        val date = uiState.value.selectedDate.toString()
+        if (uiState.value.selectedDate != LocalDate.now()) return
+        viewModelScope.launch {
+            val next = (uiState.value.waterIntakeMl + amountMl).coerceIn(0, 20_000)
+            dietDao.saveWaterIntake(WaterIntakeEntity(date, next))
+        }
+    }
+
+    fun setWaterGoal(goalMl: Int) {
+        viewModelScope.launch { prefsRepo.updateWaterGoal(goalMl) }
+    }
+
+    fun saveProfileName(name: String) {
+        viewModelScope.launch { prefsRepo.updateDisplayName(name) }
+    }
+
+    fun updateFoodPreferences(selected: Set<String>) {
+        viewModelScope.launch { prefsRepo.updateFoodPreferences(selected) }
+    }
+
+    fun setManualLocation(name: String, latitude: Double, longitude: Double) {
+        viewModelScope.launch {
+            prefsRepo.setManualLocation(name, latitude, longitude)
+        }
+    }
+
+    fun setDeviceLocation(latitude: Double, longitude: Double) {
+        viewModelScope.launch {
+            prefsRepo.setDeviceLocation(latitude, longitude)
+        }
     }
 
     fun checkMeal(day: TrackedDay, slot: Int, checked: Boolean) {
