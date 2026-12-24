@@ -15,15 +15,17 @@ abstract class DietDao {
     @Query("SELECT * FROM food_items")
     abstract suspend fun getAllFoods(): List<FoodItemEntity>
 
-    @Query("SELECT COUNT(*) FROM food_items")
-    abstract suspend fun getFoodCount(): Int
+    @Query("SELECT COUNT(*) FROM food_items WHERE name = :name")
+    abstract suspend fun getFoodCountByName(name: String): Int
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun insertAll(foods: List<FoodItemEntity>)
 
     @Transaction
     open suspend fun seedIfEmpty() {
-        if (getFoodCount() == 0) insertAll(SeedFoods.INITIAL_FOODS)
+        SeedFoods.INITIAL_FOODS.forEach { food ->
+            if (getFoodCountByName(food.name) == 0) insertAll(listOf(food))
+        }
     }
 
     @Query("SELECT * FROM daily_logs WHERE date = :date")
@@ -40,4 +42,19 @@ abstract class DietDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun saveSwap(swap: MealSwapEntity)
+
+    @Query("SELECT * FROM panchang_cache WHERE date = :date")
+    abstract fun observePanchangForDate(date: String): Flow<List<PanchangCacheEntity>>
+
+    @Query("SELECT * FROM panchang_cache WHERE date = :date AND locationKey = :locationKey LIMIT 1")
+    abstract suspend fun getPanchang(date: String, locationKey: String): PanchangCacheEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun savePanchang(entry: PanchangCacheEntity)
+
+    @Query("SELECT * FROM water_intake WHERE date = :date LIMIT 1")
+    abstract fun observeWaterIntake(date: String): Flow<WaterIntakeEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun saveWaterIntake(entry: WaterIntakeEntity)
 }
