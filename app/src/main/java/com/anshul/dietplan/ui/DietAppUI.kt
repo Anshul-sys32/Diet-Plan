@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.anshul.dietplan.ui.about.AboutScreen
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.RestaurantMenu
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -77,6 +78,12 @@ fun DietPlannerApp(viewModel: MainViewModel) {
                     icon = { Icon(Icons.Default.Person, contentDescription = null) },
                     label = { Text("Body & Goals") }
                 )
+                NavigationBarItem(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
+                    icon = { Icon(Icons.Default.WaterDrop, contentDescription = null) },
+                    label = { Text("Wellness") }
+                )
             }
         }
     ) { padding ->
@@ -99,6 +106,15 @@ fun DietPlannerApp(viewModel: MainViewModel) {
                 2 -> ProfileScreen(
                     state = state,
                     onSave = viewModel::saveProfile
+                )
+                3 -> WellnessScreen(
+                    state = state,
+                    onAddWater = viewModel::addWater,
+                    onSetWaterGoal = viewModel::setWaterGoal,
+                    onSaveName = viewModel::saveProfileName,
+                    onUpdateFoodPreferences = viewModel::updateFoodPreferences,
+                    onSetManualLocation = viewModel::setManualLocation,
+                    onSetDeviceLocation = viewModel::setDeviceLocation
                 )
             }
         }
@@ -206,6 +222,21 @@ fun PanchangStatusBanner(plan: DailyDietPlan) {
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.DarkGray
             )
+            val astronomicalDetails = listOfNotNull(
+                plan.panchang.nakshatraName?.let { "Nakshatra: $it" },
+                plan.panchang.yogaName?.let { "Yoga: $it" },
+                plan.panchang.karanaName?.let { "Karana: $it" }
+            )
+            if (astronomicalDetails.isNotEmpty()) {
+                Text(
+                    astronomicalDetails.joinToString("  ·  "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.DarkGray
+                )
+            }
+            plan.panchang.sunriseLocalTime?.let {
+                Text("Local sunrise: $it", style = MaterialTheme.typography.bodySmall, color = Color.DarkGray)
+            }
         }
     }
 }
