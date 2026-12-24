@@ -3,6 +3,8 @@ Diet-Plan 1.1.0 adds live location-aware Panchang, locally cached calendar data,
 - Fetches the selected date's Panchang from FreeHoroscopeAPI using the chosen city or device location.
 - Caches successful Panchang responses in Room and keeps the built-in calculation as an offline fallback.
 - Adds seeds, nuts and dry fruits as optional, remembered meal-plan additions.
-- Adds manual city selection and an opt-in approximate device-location option.
+- Adds manual city selection and an opt-in approximate device-location option using Android's native location APIs; manual city mode does not request location permission.
 - Adds a daily hydration log with a configurable goal and quick-add controls.
 - Preserves existing profile, meal history and settings through the Room 2-to-3 migration.
+
+- Device location is optional and can be changed back to a manually selected city at any time.
