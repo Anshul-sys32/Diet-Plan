@@ -146,7 +146,7 @@ class MainViewModel(
                 )
             }
         }
-    }    }.stateIn(
+    }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = DietUiState()
