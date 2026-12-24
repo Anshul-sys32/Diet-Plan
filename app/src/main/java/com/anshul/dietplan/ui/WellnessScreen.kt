@@ -1,6 +1,14 @@
 package com.anshul.dietplan.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -38,10 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
 import com.anshul.dietplan.data.repository.PanchangLocationMode
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
-import com.google.android.gms.tasks.CancellationTokenSource
-import java.util.Locale
 
 private data class SavedPlace(
     val name: String,
@@ -93,20 +97,16 @@ fun WellnessScreen(
         if (!granted) {
             locationStatus = "Location permission was not granted. Manual location remains active."
         } else {
-            val client = LocationServices.getFusedLocationProviderClient(context)
-            client.getCurrentLocation(
-                Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-                CancellationTokenSource().token
-            ).addOnSuccessListener { location ->
-                if (location == null) {
-                    locationStatus = "Could not determine a location. Please try again or choose a city."
-                } else {
-                    onSetDeviceLocation(location.latitude, location.longitude)
+            requestApproximateLocation(
+                context,
+                onFound = { latitude, longitude ->
+                    onSetDeviceLocation(latitude, longitude)
                     locationStatus = "Using this device's approximate location."
+                },
+                onFailure = {
+                    locationStatus = "Location unavailable. Enable location or choose a city manually."
                 }
-            }.addOnFailureListener {
-                locationStatus = "Location unavailable. Choose a city or try again."
-            }
+            )
         }
     }
 
@@ -249,20 +249,16 @@ fun WellnessScreen(
                                 context, Manifest.permission.ACCESS_COARSE_LOCATION
                             ) == PackageManager.PERMISSION_GRANTED
                             if (granted) {
-                                val client = LocationServices.getFusedLocationProviderClient(context)
-                                client.getCurrentLocation(
-                                    Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-                                    CancellationTokenSource().token
-                                ).addOnSuccessListener { location ->
-                                    if (location == null) {
-                                        locationStatus = "Could not determine a location. Please try again or choose a city."
-                                    } else {
-                                        onSetDeviceLocation(location.latitude, location.longitude)
+                                requestApproximateLocation(
+                                    context,
+                                    onFound = { latitude, longitude ->
+                                        onSetDeviceLocation(latitude, longitude)
                                         locationStatus = "Using this device's approximate location."
+                                    },
+                                    onFailure = {
+                                        locationStatus = "Location unavailable. Enable location or choose a city manually."
                                     }
-                                }.addOnFailureListener {
-                                    locationStatus = "Location unavailable. Choose a city or try again."
-                                }
+                                )
                             } else {
                                 locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                             }
@@ -300,5 +296,57 @@ fun WellnessScreen(
                 Text("Powered by FreeHoroscopeAPI")
             }
         }
+    }
+}
+
+
+@SuppressLint("MissingPermission")
+private fun requestApproximateLocation(
+    context: Context,
+    onFound: (Double, Double) -> Unit,
+    onFailure: () -> Unit
+) {
+    val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    val provider = listOf(
+        LocationManager.NETWORK_PROVIDER,
+        LocationManager.GPS_PROVIDER
+    ).firstOrNull { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
+
+    if (provider == null) {
+        onFailure()
+        return
+    }
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        manager.getCurrentLocation(provider, null, context.mainExecutor) { location ->
+            if (location == null) onFailure()
+            else onFound(location.latitude, location.longitude)
+        }
+    } else {
+        val lastKnown = listOf(
+            LocationManager.NETWORK_PROVIDER,
+            LocationManager.GPS_PROVIDER
+        ).mapNotNull { name ->
+            runCatching { manager.getLastKnownLocation(name) }.getOrNull()
+        }.maxByOrNull(Location::getTime)
+
+        if (lastKnown != null && System.currentTimeMillis() - lastKnown.time < 6L * 60L * 60L * 1000L) {
+            onFound(lastKnown.latitude, lastKnown.longitude)
+            return
+        }
+
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                manager.removeUpdates(this)
+                onFound(location.latitude, location.longitude)
+            }
+
+            override fun onProviderEnabled(provider: String) = Unit
+            override fun onProviderDisabled(provider: String) = Unit
+            @Deprecated("Deprecated by Android")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+        }
+        runCatching { manager.requestSingleUpdate(provider, listener, Looper.getMainLooper()) }
+            .onFailure { onFailure() }
     }
 }
