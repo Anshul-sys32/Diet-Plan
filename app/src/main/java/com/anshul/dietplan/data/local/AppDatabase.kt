@@ -8,8 +8,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.migration.Migration
 
 @Database(
-    entities = [FoodItemEntity::class, DailyLogEntity::class, MealSwapEntity::class],
-    version = 2,
+    entities = [FoodItemEntity::class, DailyLogEntity::class, MealSwapEntity::class, PanchangCacheEntity::class, WaterIntakeEntity::class],
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -47,10 +47,40 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE panchang_cache (
+                        date TEXT NOT NULL,
+                        locationKey TEXT NOT NULL,
+                        locationName TEXT NOT NULL,
+                        latitude REAL NOT NULL,
+                        longitude REAL NOT NULL,
+                        tithiNumber INTEGER NOT NULL,
+                        tithiName TEXT NOT NULL,
+                        paksha TEXT NOT NULL,
+                        nakshatraName TEXT NOT NULL,
+                        yogaName TEXT NOT NULL,
+                        karanaName TEXT NOT NULL,
+                        sunrise TEXT NOT NULL,
+                        fetchedAt INTEGER NOT NULL,
+                        PRIMARY KEY(date, locationKey)
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    CREATE TABLE water_intake (
+                        date TEXT NOT NULL,
+                        milliliters INTEGER NOT NULL,
+                        PRIMARY KEY(date)
+                    )
+                """.trimIndent())
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext, AppDatabase::class.java, "panchang_diet.db"
-            ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
         }
     }
 }
@@ -93,6 +123,21 @@ object SeedFoods {
         FoodItemEntity(name = "Fresh Curd (Dahi)", category = FoodCategory.DAIRY_SIDE, caloriesPer100g = 62.0, proteinPer100g = 3.5, carbsPer100g = 4.7, fatsPer100g = 3.2),
         FoodItemEntity(name = "Natural Peanut Butter", category = FoodCategory.HEALTHY_FAT, caloriesPer100g = 588.0, proteinPer100g = 25.0, carbsPer100g = 20.0, fatsPer100g = 50.0),
         FoodItemEntity(name = "Soaked Almonds & Walnuts", category = FoodCategory.HEALTHY_FAT, caloriesPer100g = 610.0, proteinPer100g = 19.0, carbsPer100g = 18.0, fatsPer100g = 54.0),
+
+        // Seeds and dry fruits selected by the user as daily plan add-ons.
+        FoodItemEntity(name = "Chia Seeds", category = FoodCategory.SEEDS, caloriesPer100g = 486.0, proteinPer100g = 16.5, carbsPer100g = 42.1, fatsPer100g = 30.7),
+        FoodItemEntity(name = "Flax Seeds", category = FoodCategory.SEEDS, caloriesPer100g = 534.0, proteinPer100g = 18.3, carbsPer100g = 28.9, fatsPer100g = 42.2),
+        FoodItemEntity(name = "Pumpkin Seeds", category = FoodCategory.SEEDS, caloriesPer100g = 559.0, proteinPer100g = 30.2, carbsPer100g = 10.7, fatsPer100g = 49.0),
+        FoodItemEntity(name = "Sunflower Seeds", category = FoodCategory.SEEDS, caloriesPer100g = 584.0, proteinPer100g = 20.8, carbsPer100g = 20.0, fatsPer100g = 51.5),
+        FoodItemEntity(name = "Sesame Seeds", category = FoodCategory.SEEDS, caloriesPer100g = 573.0, proteinPer100g = 17.7, carbsPer100g = 23.5, fatsPer100g = 49.7),
+        FoodItemEntity(name = "Almonds", category = FoodCategory.DRY_FRUIT, caloriesPer100g = 579.0, proteinPer100g = 21.2, carbsPer100g = 21.6, fatsPer100g = 49.9),
+        FoodItemEntity(name = "Walnuts", category = FoodCategory.DRY_FRUIT, caloriesPer100g = 654.0, proteinPer100g = 15.2, carbsPer100g = 13.7, fatsPer100g = 65.2),
+        FoodItemEntity(name = "Cashews", category = FoodCategory.DRY_FRUIT, caloriesPer100g = 553.0, proteinPer100g = 18.2, carbsPer100g = 30.2, fatsPer100g = 43.9),
+        FoodItemEntity(name = "Pistachios", category = FoodCategory.DRY_FRUIT, caloriesPer100g = 562.0, proteinPer100g = 20.2, carbsPer100g = 27.2, fatsPer100g = 45.3),
+        FoodItemEntity(name = "Raisins", category = FoodCategory.DRY_FRUIT, caloriesPer100g = 299.0, proteinPer100g = 3.1, carbsPer100g = 79.2, fatsPer100g = 0.5),
+        FoodItemEntity(name = "Dates", category = FoodCategory.DRY_FRUIT, caloriesPer100g = 282.0, proteinPer100g = 2.5, carbsPer100g = 75.0, fatsPer100g = 0.4),
+        FoodItemEntity(name = "Dried Figs", category = FoodCategory.DRY_FRUIT, caloriesPer100g = 249.0, proteinPer100g = 3.3, carbsPer100g = 63.9, fatsPer100g = 0.9),
+        FoodItemEntity(name = "Dried Apricots", category = FoodCategory.DRY_FRUIT, caloriesPer100g = 241.0, proteinPer100g = 3.4, carbsPer100g = 62.6, fatsPer100g = 0.5),
 
         // Supplements (100% Vegetarian)
         FoodItemEntity(name = "Whey Protein Concentrate", category = FoodCategory.SUPPLEMENT, caloriesPer100g = 385.0, proteinPer100g = 76.0, carbsPer100g = 8.5, fatsPer100g = 5.0),
