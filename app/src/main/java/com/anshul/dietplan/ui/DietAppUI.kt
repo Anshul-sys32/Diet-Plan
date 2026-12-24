@@ -171,6 +171,14 @@ fun DailyPlanScreen(
         }
 
         item { PanchangStatusBanner(plan) }
+        item {
+            Text(
+                "${state.profile.locationName} · " +
+                    if (state.panchangIsOnline) "Online Panchang · cached locally" else "Offline Panchang estimate",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         item { MacroSummaryCard(day) }
 
         itemsIndexed(plan.meals) { slot, _ ->
