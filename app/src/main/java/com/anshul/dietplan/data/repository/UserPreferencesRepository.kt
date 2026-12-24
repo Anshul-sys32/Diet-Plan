@@ -42,8 +42,6 @@ data class UserProfileState(
     val locationName: String = "Meerut, Uttar Pradesh",
     val latitude: Double = 28.9845,
     val longitude: Double = 77.7064,
-    val panchangLocationKey: String
-        get() = "${locationMode.name}:${latitude}:${longitude}",
     val heightCm: Int = 180, // ~5'11"
     val weightKg: Int = 53,
     val age: Int = 22,
@@ -64,6 +62,9 @@ data class UserProfileState(
     val alertsEnabled: Boolean = false,
     val vegOnFestivals: Boolean = true
 ) {
+    val panchangLocationKey: String
+        get() = "${locationMode.name}:${latitude}:${longitude}"
+
     fun toPanchangRules(): UserPanchangRules = UserPanchangRules(
         baseDietType = baseDietType,
         restrictedWeekdays = restrictedWeekdays,
