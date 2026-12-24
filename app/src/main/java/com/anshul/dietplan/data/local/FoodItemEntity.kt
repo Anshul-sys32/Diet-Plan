@@ -12,7 +12,9 @@ enum class FoodCategory {
     CARB_VRAT,
     HEALTHY_FAT,
     DAIRY_SIDE,
-    SUPPLEMENT
+    SUPPLEMENT,
+    SEEDS,
+    DRY_FRUIT
 }
 
 @Entity(tableName = "food_items")
