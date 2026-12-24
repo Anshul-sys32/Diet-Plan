@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -78,6 +79,7 @@ fun WellnessScreen(
     onSetDeviceLocation: (Double, Double) -> Unit
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val profile = state.profile
     var goalText by remember(profile.dailyWaterGoalMl) {
         mutableStateOf(profile.dailyWaterGoalMl.toString())
@@ -290,11 +292,13 @@ fun WellnessScreen(
 
         item {
             Text(
-                "Panchang data is supplied by FreeHoroscopeAPI. Online results are cached locally; the app falls back to its built-in calculation when offline. " +
-                    "Powered by freehoroscopeapi.com",
+                "Panchang data is supplied by FreeHoroscopeAPI. Online results are cached locally; the app falls back to its built-in calculation when offline.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            TextButton(onClick = { uriHandler.openUri("https://freehoroscopeapi.com") }) {
+                Text("Powered by FreeHoroscopeAPI")
+            }
         }
     }
 }
