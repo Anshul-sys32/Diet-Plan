@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -19,6 +20,8 @@ import java.time.DayOfWeek
 
 private val Context.dataStore by preferencesDataStore(name = "user_diet_prefs")
 
+enum class PanchangLocationMode { MANUAL, DEVICE }
+
 enum class FitnessGoal(val label: String, val calorieDelta: Int) {
     LEAN_BULK("Lean Bulk (+500 kcal)", 500),
     MAINTAIN("Maintain Weight", 0),
@@ -32,6 +35,15 @@ enum class ActivityLevel(val label: String, val multiplier: Double) {
 }
 
 data class UserProfileState(
+    val displayName: String = "",
+    val selectedFoodAdditions: Set<String> = emptySet(),
+    val dailyWaterGoalMl: Int = 2500,
+    val locationMode: PanchangLocationMode = PanchangLocationMode.MANUAL,
+    val locationName: String = "Meerut, Uttar Pradesh",
+    val latitude: Double = 28.9845,
+    val longitude: Double = 77.7064,
+    val panchangLocationKey: String
+        get() = "${locationMode.name}:${latitude}:${longitude}",
     val heightCm: Int = 180, // ~5'11"
     val weightKg: Int = 53,
     val age: Int = 22,
@@ -83,6 +95,13 @@ class UserPreferencesRepository(private val context: Context) {
         val ALERTS = booleanPreferencesKey("morning_alerts")
         val LAST_ALERT = stringPreferencesKey("last_alert_date")
         val FESTIVALS = booleanPreferencesKey("festivals")
+        val DISPLAY_NAME = stringPreferencesKey("display_name")
+        val SELECTED_FOODS = stringSetPreferencesKey("selected_food_additions")
+        val WATER_GOAL = intPreferencesKey("daily_water_goal_ml")
+        val LOCATION_MODE = stringPreferencesKey("panchang_location_mode")
+        val LOCATION_NAME = stringPreferencesKey("panchang_location_name")
+        val LOCATION_LAT = doublePreferencesKey("panchang_location_lat")
+        val LOCATION_LON = doublePreferencesKey("panchang_location_lon")
     }
 
     val userStateFlow: Flow<UserProfileState> = context.dataStore.data.map { prefs ->
@@ -92,6 +111,15 @@ class UserPreferencesRepository(private val context: Context) {
             .toSet()
 
         UserProfileState(
+            displayName = prefs[Keys.DISPLAY_NAME] ?: "",
+            selectedFoodAdditions = prefs[Keys.SELECTED_FOODS] ?: emptySet(),
+            dailyWaterGoalMl = (prefs[Keys.WATER_GOAL] ?: 2500).coerceIn(500, 8000),
+            locationMode = runCatching {
+                PanchangLocationMode.valueOf(prefs[Keys.LOCATION_MODE] ?: "MANUAL")
+            }.getOrDefault(PanchangLocationMode.MANUAL),
+            locationName = prefs[Keys.LOCATION_NAME] ?: "Meerut, Uttar Pradesh",
+            latitude = prefs[Keys.LOCATION_LAT] ?: 28.9845,
+            longitude = prefs[Keys.LOCATION_LON] ?: 77.7064,
             heightCm = prefs[Keys.HEIGHT_CM] ?: 180,
             weightKg = prefs[Keys.WEIGHT_KG] ?: 53,
             age = prefs[Keys.AGE] ?: 22,
@@ -137,6 +165,43 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.ACTIVITY] = activityLevel.name
             prefs[Keys.GOAL] = goal.name
             prefs[Keys.SUPPLEMENTS] = includeSupplements
+        }
+    }
+
+    suspend fun updateDisplayName(name: String) {
+        context.dataStore.edit { it[Keys.DISPLAY_NAME] = name.trim().take(60) }
+    }
+
+    suspend fun updateFoodPreferences(selectedFoods: Set<String>) {
+        val supported = setOf(
+            "Chia Seeds", "Flax Seeds", "Pumpkin Seeds", "Sunflower Seeds", "Sesame Seeds",
+            "Almonds", "Walnuts", "Cashews", "Pistachios", "Raisins", "Dates",
+            "Dried Figs", "Dried Apricots"
+        )
+        context.dataStore.edit { it[Keys.SELECTED_FOODS] = selectedFoods.intersect(supported) }
+    }
+
+    suspend fun updateWaterGoal(goalMl: Int) {
+        context.dataStore.edit { it[Keys.WATER_GOAL] = goalMl.coerceIn(500, 8000) }
+    }
+
+    suspend fun setManualLocation(name: String, latitude: Double, longitude: Double) {
+        require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
+        context.dataStore.edit { prefs ->
+            prefs[Keys.LOCATION_MODE] = PanchangLocationMode.MANUAL.name
+            prefs[Keys.LOCATION_NAME] = name.take(100)
+            prefs[Keys.LOCATION_LAT] = latitude
+            prefs[Keys.LOCATION_LON] = longitude
+        }
+    }
+
+    suspend fun setDeviceLocation(latitude: Double, longitude: Double) {
+        require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
+        context.dataStore.edit { prefs ->
+            prefs[Keys.LOCATION_MODE] = PanchangLocationMode.DEVICE.name
+            prefs[Keys.LOCATION_NAME] = "Device location"
+            prefs[Keys.LOCATION_LAT] = latitude
+            prefs[Keys.LOCATION_LON] = longitude
         }
     }
 
