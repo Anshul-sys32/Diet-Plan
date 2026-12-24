@@ -17,7 +17,11 @@ data class PanchangDayInfo(
     val isEkadashi: Boolean,
     val isPradosh: Boolean,
     val isPurnima: Boolean,
-    val isAmavasya: Boolean
+    val isAmavasya: Boolean,
+    val nakshatraName: String? = null,
+    val yogaName: String? = null,
+    val karanaName: String? = null,
+    val sunriseLocalTime: String? = null
 )
 
 object AstronomicalTithiCalculator {
