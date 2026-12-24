@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -65,6 +66,7 @@ private val commonPlaces = listOf(
     SavedPlace("Kochi", 9.9312, 76.2673)
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WellnessScreen(
     state: DietUiState,
