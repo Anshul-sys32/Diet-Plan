@@ -45,7 +45,8 @@ class GenerateDailyDietUseCase {
         statusReason: String,
         target: MacroTarget,
         includeSupplements: Boolean,
-        foods: List<FoodItemEntity>
+        foods: List<FoodItemEntity>,
+        selectedFoodAdditions: Set<String> = emptySet()
     ): DailyDietPlan {
         val foodMap = foods.associateBy { it.name }
         val scale = (target.calories / 2700.0).coerceIn(0.65, 1.45)
@@ -180,13 +181,28 @@ class GenerateDailyDietUseCase {
             }
         }
 
+        val selectedAddOns = selectedFoodAdditions.mapNotNull { name ->
+            val food = foodMap[name] ?: return@mapNotNull null
+            val grams = when (food.category) {
+                com.anshul.dietplan.data.local.FoodCategory.SEEDS -> 8
+                com.anshul.dietplan.data.local.FoodCategory.DRY_FRUIT -> 15
+                else -> return@mapNotNull null
+            }
+            food.portion(grams)
+        }
+        val personalizedMeals = if (selectedAddOns.isEmpty()) meals else {
+            meals.mapIndexed { index, meal ->
+                if (index == 3) meal.copy(items = meal.items + selectedAddOns) else meal
+            }
+        }
+
         return DailyDietPlan(
             panchang = panchang,
             festivalName = FestivalRegistry.getFestivalName(panchang.date),
             resolvedDiet = resolvedDiet,
             statusReason = statusReason,
             targetMacros = target,
-            meals = meals
+            meals = personalizedMeals
         )
     }
 }
