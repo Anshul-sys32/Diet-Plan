@@ -67,7 +67,8 @@ data class UserProfileState(
     val vegOnPurnima: Boolean = true,
     val vegOnAmavasya: Boolean = true,
     val alertsEnabled: Boolean = false,
-    val vegOnFestivals: Boolean = true
+    val vegOnFestivals: Boolean = true,
+    val customPlanJson: String = "[]"
 ) {
     val panchangLocationKey: String
         get() = "${locationMode.name}:${latitude}:${longitude}"
@@ -110,7 +111,9 @@ class UserPreferencesRepository(private val context: Context) {
         val LOCATION_MODE = stringPreferencesKey("panchang_location_mode")
         val LOCATION_NAME = stringPreferencesKey("panchang_location_name")
         val LOCATION_LAT = doublePreferencesKey("panchang_location_lat")
-        val LOCATION_LON = doublePreferencesKey("panchang_location_lon")\n        val CUSTOM_PLAN = stringPreferencesKey("custom_plan_json")
+        val LOCATION_LON = doublePreferencesKey("panchang_location_lon")
+        val CUSTOM_PLAN = stringPreferencesKey("custom_plan_json")
+        val CUSTOM_PLAN = stringPreferencesKey("custom_plan_json")
     }
 
     val userStateFlow: Flow<UserProfileState> = context.dataStore.data.map(::toProfile)
@@ -146,7 +149,8 @@ class UserPreferencesRepository(private val context: Context) {
             vegOnPurnima = prefs[Keys.PURNIMA] ?: true,
             vegOnAmavasya = prefs[Keys.AMAVASYA] ?: true,
             alertsEnabled = prefs[Keys.ALERTS] ?: false,
-            vegOnFestivals = prefs[Keys.FESTIVALS] ?: true
+            vegOnFestivals = prefs[Keys.FESTIVALS] ?: true,
+            customPlanJson = prefs[Keys.CUSTOM_PLAN] ?: "[]"
         )
     }
 
@@ -237,7 +241,11 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun saveCustomPlan(json: String) {\n        context.dataStore.edit { it[Keys.CUSTOM_PLAN] = json.take(200_000) }\n    }\n\n    suspend fun toggleFoodAddition(name: String) {
+    suspend fun saveCustomPlan(json: String) {
+        context.dataStore.edit { it[Keys.CUSTOM_PLAN] = json.take(200_000) }
+    }
+
+    suspend fun toggleFoodAddition(name: String) {
         val current = userStateFlow.first().selectedFoodAdditions
         updateFoodPreferences(if (name in current) current - name else current + name)
     }
