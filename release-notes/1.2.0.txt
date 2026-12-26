@@ -1,0 +1,10 @@
+Diet-Plan 1.2.0 brings a refreshed Material 3 experience and a more flexible meal-planning workflow.
+
+- Refreshes the app layout with dedicated Today, Calendar, Rules and Profile sections.
+- Adds dark-mode support and a date picker for navigating meal plans.
+- Improves planner logic and meal-plan editing.
+- Adds a seven-day grocery list generated from the meal plan.
+- Adds sharing for meal plans and grocery lists.
+- Refreshes the Panchang experience while retaining the app's existing planning features.
+
+Install Diet-Plan-v1.2.0.apk over your previous version to keep your profile and saved data.
