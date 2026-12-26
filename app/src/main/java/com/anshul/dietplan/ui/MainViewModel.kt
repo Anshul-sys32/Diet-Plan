@@ -30,6 +30,7 @@ import com.anshul.dietplan.domain.usecase.EvaluatePanchangDayUseCase
 import com.anshul.dietplan.domain.usecase.GenerateDailyDietUseCase
 import com.anshul.dietplan.domain.usecase.MacroCalculatorUseCase
 import com.anshul.dietplan.domain.usecase.ResolvedDayDiet
+import com.anshul.dietplan.domain.usecase.portion
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -57,7 +58,8 @@ data class DietUiState(
     val today: LocalDate = LocalDate.now(),
     val grocery: List<GroceryItem> = emptyList(),
     val refreshing: Boolean = false,
-    val refreshFailed: Boolean = false
+    val refreshFailed: Boolean = false,
+    val foods: List<FoodItemEntity> = emptyList()
 )
 
 private data class FetchState(val running: Boolean = false, val failed: Boolean = false)
@@ -124,7 +126,7 @@ class MainViewModel(
         foods: List<FoodItemEntity>
     ): DailyDietPlan {
         val (resolvedDiet, reason) = evaluatePanchang(panchang, profile.toPanchangRules())
-        return generateDiet(
+        val generated = generateDiet(
             panchang = panchang,
             resolvedDiet = resolvedDiet,
             statusReason = reason,
@@ -133,6 +135,24 @@ class MainViewModel(
             foods = foods,
             selectedFoodAdditions = profile.selectedFoodAdditions
         )
+        if (profile.baseDietType != com.anshul.dietplan.domain.usecase.BaseDietType.CUSTOM) return generated
+        val customMeals = runCatching {
+            val rows = org.json.JSONArray(profile.customPlanJson)
+            List(rows.length()) { index ->
+                val row = rows.getJSONObject(index)
+                val items = row.getJSONArray("items")
+                com.anshul.dietplan.domain.usecase.PlannedMeal(
+                    row.optString("title", "Custom meal ${index + 1}"), row.optString("time", ""),
+                    List(items.length()) { itemIndex ->
+                        val item = items.getJSONObject(itemIndex)
+                        val grams = item.optInt("grams", 100).coerceIn(1, 3000)
+                        val food = foods.firstOrNull { it.name == item.optString("food") }
+                        food?.portion(grams) ?: com.anshul.dietplan.domain.usecase.MealItem(item.optString("food"), grams, 0, 0, 0, 0)
+                    }
+                )
+            }
+        }.getOrDefault(emptyList())
+        return generated.copy(resolvedDiet = ResolvedDayDiet.NON_VEG_ALLOWED, statusReason = "Custom plan · Panchang rules do not alter meals", meals = customMeals)
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -167,6 +187,7 @@ class MainViewModel(
                 DietUiState(
                     selectedDate = date,
                     profile = profile,
+                    foods = activeFoods,
                     day = MealTracking(activeFoods).resolve(
                         planFor(panchangFor(date), profile, activeFoods),
                         logs.associate { it.slot to it.meal() },
@@ -230,7 +251,11 @@ class MainViewModel(
         viewModelScope.launch { prefsRepo.toggleFoodAddition(name) }
     }
 
-    fun saveCustomPlan(json: String) {\n        viewModelScope.launch { prefsRepo.saveCustomPlan(json) }\n    }\n\n    fun clearFoods() {
+    fun saveCustomPlan(json: String) {\n        viewModelScope.launch { prefsRepo.saveCustomPlan(json) }\n    }\n\n    fun saveCustomPlan(json: String) {
+        viewModelScope.launch { prefsRepo.saveCustomPlan(json) }
+    }
+
+    fun clearFoods() {
         viewModelScope.launch { prefsRepo.updateFoodPreferences(emptySet()) }
     }
 
