@@ -113,7 +113,6 @@ class UserPreferencesRepository(private val context: Context) {
         val LOCATION_LAT = doublePreferencesKey("panchang_location_lat")
         val LOCATION_LON = doublePreferencesKey("panchang_location_lon")
         val CUSTOM_PLAN = stringPreferencesKey("custom_plan_json")
-        val CUSTOM_PLAN = stringPreferencesKey("custom_plan_json")
     }
 
     val userStateFlow: Flow<UserProfileState> = context.dataStore.data.map(::toProfile)
