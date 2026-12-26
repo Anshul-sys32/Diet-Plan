@@ -1,5 +1,6 @@
 package com.anshul.dietplan.domain.usecase
 
+import com.anshul.dietplan.data.local.FoodCategory
 import com.anshul.dietplan.data.local.FoodItemEntity
 import com.anshul.dietplan.data.panchang.FestivalRegistry
 import com.anshul.dietplan.data.panchang.PanchangDayInfo
@@ -49,12 +50,57 @@ class GenerateDailyDietUseCase {
         selectedFoodAdditions: Set<String> = emptySet()
     ): DailyDietPlan {
         val foodMap = foods.associateBy { it.name }
-        val scale = (target.calories / 2700.0).coerceIn(0.65, 1.45)
+        val additions = selectedFoodAdditions.sorted().mapNotNull { name ->
+            val food = foodMap[name] ?: return@mapNotNull null
+            val grams = when (food.category) {
+                FoodCategory.SEEDS -> 8
+                FoodCategory.DRY_FRUIT -> 15
+                else -> return@mapNotNull null
+            }
+            food.portion(grams)
+        }
 
+        // Size the menu to the calorie target: measure it at base portions, then scale
+        // everything except fixed items (supplements and chosen add-ons) to fill the rest.
+        fun menu(scale: Double) = menu(panchang, resolvedDiet, includeSupplements, foodMap, scale)
+        val base = menu(1.0).flatMap { it.items }
+        val fixed = base.filter { isFixed(it, foodMap) }.sumOf { it.calories } + additions.sumOf { it.calories }
+        val scalable = base.filterNot { isFixed(it, foodMap) }.sumOf { it.calories }
+        val scale = if (scalable == 0) 1.0
+            else ((target.calories - fixed).toDouble() / scalable).coerceIn(0.35, 2.0)
+        val meals = menu(scale)
+
+        val personalizedMeals = if (additions.isEmpty()) meals else {
+            meals.mapIndexed { index, meal ->
+                if (index == 3) meal.copy(items = meal.items + additions) else meal
+            }
+        }
+
+        return DailyDietPlan(
+            panchang = panchang,
+            festivalName = FestivalRegistry.getFestivalName(panchang.date),
+            resolvedDiet = resolvedDiet,
+            statusReason = statusReason,
+            targetMacros = target,
+            meals = personalizedMeals
+        )
+    }
+
+    private fun isFixed(item: MealItem, foods: Map<String, FoodItemEntity>) =
+        foods[item.foodName]?.category == FoodCategory.SUPPLEMENT || item.foodName == "Creatine Monohydrate"
+
+    private fun menu(
+        panchang: PanchangDayInfo,
+        resolvedDiet: ResolvedDayDiet,
+        includeSupplements: Boolean,
+        foodMap: Map<String, FoodItemEntity>,
+        scale: Double
+    ): List<PlannedMeal> {
         fun portion(name: String, baseGrams: Int): MealItem {
             val f = foodMap[name]
-            val g = ((baseGrams * scale) / 5.0).roundToInt() * 5
-            val finalG = g.coerceAtLeast(if (baseGrams <= 10) baseGrams else 15)
+            val factor = if (f?.category == FoodCategory.SUPPLEMENT) 1.0 else scale
+            val g = ((baseGrams * factor) / 5.0).roundToInt() * 5
+            val finalG = g.coerceAtLeast(5)
             return if (f != null) {
                 f.portion(finalG)
             } else {
@@ -73,7 +119,7 @@ class GenerateDailyDietUseCase {
             else -> "Chicken Breast (Cooked)"
         }
 
-        val meals = when (resolvedDiet) {
+        return when (resolvedDiet) {
             ResolvedDayDiet.FALAHARI_VRAT -> listOf(
                 PlannedMeal(
                     "1. Morning / Pre-Workout", "7:30 AM",
@@ -180,29 +226,5 @@ class GenerateDailyDietUseCase {
                 )
             }
         }
-
-        val selectedAddOns = selectedFoodAdditions.mapNotNull { name ->
-            val food = foodMap[name] ?: return@mapNotNull null
-            val grams = when (food.category) {
-                com.anshul.dietplan.data.local.FoodCategory.SEEDS -> 8
-                com.anshul.dietplan.data.local.FoodCategory.DRY_FRUIT -> 15
-                else -> return@mapNotNull null
-            }
-            food.portion(grams)
-        }
-        val personalizedMeals = if (selectedAddOns.isEmpty()) meals else {
-            meals.mapIndexed { index, meal ->
-                if (index == 3) meal.copy(items = meal.items + selectedAddOns) else meal
-            }
-        }
-
-        return DailyDietPlan(
-            panchang = panchang,
-            festivalName = FestivalRegistry.getFestivalName(panchang.date),
-            resolvedDiet = resolvedDiet,
-            statusReason = statusReason,
-            targetMacros = target,
-            meals = personalizedMeals
-        )
     }
 }

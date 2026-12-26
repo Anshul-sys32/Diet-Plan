@@ -84,7 +84,7 @@ fun AboutScreen(onBack: () -> Unit, model: UpdatesViewModel = viewModel()) {
                 Spacer(Modifier.height(6.dp))
                 Text("Your diet profile and Panchang rules shape each day’s meals. Swap portions to keep protein consistent and check off meals to track what you ate.")
                 Spacer(Modifier.height(10.dp))
-                Text("Nutrition values are estimates. Tithi is approximated at 6 AM local time. Local sunrise and regional observances can differ.",
+                Text("Nutrition values are estimates, not medical advice. Tithi comes from the online Panchang when available, otherwise it is approximated at 6 AM local time. Regional observances can differ, and festival dates are listed for 2026 and 2027 only.",
                     style = MaterialTheme.typography.bodySmall)
             }
             item {

@@ -25,7 +25,8 @@ class DietPlanTest {
         val rules = UserPanchangRules(BaseDietType.PANCHANG_FLEX,
             activeFestivalDates = setOf(date.toString()), falahariOnEkadashi = true)
         assertEquals(ResolvedDayDiet.FALAHARI_VRAT, evaluate(tithi, rules).first)
-        assertEquals(ResolvedDayDiet.PURE_VEG, evaluate(tithi, rules.copy(baseDietType = BaseDietType.PURE_VEG)).first)
+        // Vegetarians can opt into the Ekadashi vrat menu.
+        assertEquals(ResolvedDayDiet.FALAHARI_VRAT, evaluate(tithi, rules.copy(baseDietType = BaseDietType.PURE_VEG)).first)
         assertEquals(ResolvedDayDiet.NON_VEG_ALLOWED, evaluate(tithi, rules.copy(baseDietType = BaseDietType.NON_VEG)).first)
         assertEquals(ResolvedDayDiet.PURE_VEG, evaluate(tithi, rules.copy(baseDietType = BaseDietType.EGGETARIAN, falahariOnEkadashi = false)).first)
         val normal = p.copy(isEkadashi = false, isPradosh = false, isPurnima = false, isAmavasya = false)

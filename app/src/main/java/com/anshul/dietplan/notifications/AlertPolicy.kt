@@ -15,10 +15,11 @@ object AlertPolicy {
     }
 
     fun message(day: PanchangDayInfo, rules: UserPanchangRules): String? {
-        if (rules.baseDietType == BaseDietType.PURE_VEG || rules.baseDietType == BaseDietType.NON_VEG) return null
+        if (rules.baseDietType == BaseDietType.NON_VEG) return null
         val (mode, reason) = EvaluatePanchangDayUseCase()(day, rules)
         val label = when (mode) {
-            ResolvedDayDiet.PURE_VEG -> "Pure Veg"
+            // Vegetarians only need reminding about fasts, not ordinary veg days.
+            ResolvedDayDiet.PURE_VEG -> if (rules.baseDietType == BaseDietType.PURE_VEG) return null else "Pure Veg"
             ResolvedDayDiet.FALAHARI_VRAT -> "Falahari Vrat"
             else -> return null
         }

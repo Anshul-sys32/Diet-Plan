@@ -1,6 +1,7 @@
 package com.anshul.dietplan.data.repository
 
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -21,6 +22,11 @@ import java.time.DayOfWeek
 private val Context.dataStore by preferencesDataStore(name = "user_diet_prefs")
 
 enum class PanchangLocationMode { MANUAL, DEVICE }
+
+enum class Sex(val label: String, val bmrOffset: Double) {
+    MALE("Male", 5.0),
+    FEMALE("Female", -161.0)
+}
 
 enum class FitnessGoal(val label: String, val calorieDelta: Int) {
     LEAN_BULK("Lean Bulk (+500 kcal)", 500),
@@ -48,6 +54,7 @@ data class UserProfileState(
     val activityLevel: ActivityLevel = ActivityLevel.ACTIVE,
     val goal: FitnessGoal = FitnessGoal.LEAN_BULK,
     val includeSupplements: Boolean = true,
+    val sex: Sex = Sex.MALE,
     val baseDietType: BaseDietType = BaseDietType.PANCHANG_FLEX,
     val restrictedWeekdays: Set<DayOfWeek> = setOf(
         DayOfWeek.TUESDAY,
@@ -86,6 +93,7 @@ class UserPreferencesRepository(private val context: Context) {
         val ACTIVITY = stringPreferencesKey("activity")
         val GOAL = stringPreferencesKey("goal")
         val SUPPLEMENTS = booleanPreferencesKey("supplements")
+        val SEX = stringPreferencesKey("sex")
         val BASE_DIET = stringPreferencesKey("base_diet")
         val RESTRICTED_DAYS = stringSetPreferencesKey("restricted_days")
         val EKADASHI = booleanPreferencesKey("ekadashi")
@@ -105,13 +113,15 @@ class UserPreferencesRepository(private val context: Context) {
         val LOCATION_LON = doublePreferencesKey("panchang_location_lon")
     }
 
-    val userStateFlow: Flow<UserProfileState> = context.dataStore.data.map { prefs ->
+    val userStateFlow: Flow<UserProfileState> = context.dataStore.data.map(::toProfile)
+
+    private fun toProfile(prefs: Preferences): UserProfileState {
         val defaultDays = setOf("TUESDAY", "THURSDAY", "SATURDAY")
         val days = (prefs[Keys.RESTRICTED_DAYS] ?: defaultDays)
             .mapNotNull { runCatching { DayOfWeek.valueOf(it) }.getOrNull() }
             .toSet()
 
-        UserProfileState(
+        return UserProfileState(
             displayName = prefs[Keys.DISPLAY_NAME] ?: "",
             selectedFoodAdditions = prefs[Keys.SELECTED_FOODS] ?: emptySet(),
             dailyWaterGoalMl = (prefs[Keys.WATER_GOAL] ?: 2500).coerceIn(500, 8000),
@@ -124,10 +134,11 @@ class UserPreferencesRepository(private val context: Context) {
             heightCm = prefs[Keys.HEIGHT_CM] ?: 180,
             weightKg = prefs[Keys.WEIGHT_KG] ?: 53,
             age = prefs[Keys.AGE] ?: 22,
-            activityLevel = prefs[Keys.ACTIVITY]?.let { ActivityLevel.valueOf(it) } ?: ActivityLevel.ACTIVE,
-            goal = prefs[Keys.GOAL]?.let { FitnessGoal.valueOf(it) } ?: FitnessGoal.LEAN_BULK,
+            activityLevel = enumOr(prefs[Keys.ACTIVITY], ActivityLevel.ACTIVE),
+            goal = enumOr(prefs[Keys.GOAL], FitnessGoal.LEAN_BULK),
             includeSupplements = prefs[Keys.SUPPLEMENTS] ?: true,
-            baseDietType = prefs[Keys.BASE_DIET]?.let { BaseDietType.valueOf(it) } ?: BaseDietType.PANCHANG_FLEX,
+            sex = enumOr(prefs[Keys.SEX], Sex.MALE),
+            baseDietType = enumOr(prefs[Keys.BASE_DIET], BaseDietType.PANCHANG_FLEX),
             restrictedWeekdays = days,
             vegOnEkadashi = prefs[Keys.EKADASHI] ?: true,
             falahariOnEkadashi = prefs[Keys.FALAHARI_EKADASHI] ?: false,
@@ -138,6 +149,9 @@ class UserPreferencesRepository(private val context: Context) {
             vegOnFestivals = prefs[Keys.FESTIVALS] ?: true
         )
     }
+
+    private inline fun <reified T : Enum<T>> enumOr(name: String?, fallback: T): T =
+        enumValues<T>().firstOrNull { it.name == name } ?: fallback
 
     suspend fun setAlerts(enabled: Boolean) {
         context.dataStore.edit { it[Keys.ALERTS] = enabled }
@@ -157,7 +171,8 @@ class UserPreferencesRepository(private val context: Context) {
         age: Int,
         activityLevel: ActivityLevel,
         goal: FitnessGoal,
-        includeSupplements: Boolean
+        includeSupplements: Boolean,
+        sex: Sex
     ) {
         context.dataStore.edit { prefs ->
             prefs[Keys.HEIGHT_CM] = heightCm
@@ -166,6 +181,7 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.ACTIVITY] = activityLevel.name
             prefs[Keys.GOAL] = goal.name
             prefs[Keys.SUPPLEMENTS] = includeSupplements
+            prefs[Keys.SEX] = sex.name
         }
     }
 
@@ -206,25 +222,23 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun updatePanchangRules(
-        baseDietType: BaseDietType,
-        restrictedWeekdays: Set<DayOfWeek>,
-        vegOnEkadashi: Boolean,
-        falahariOnEkadashi: Boolean,
-        vegOnPradosh: Boolean,
-        vegOnPurnima: Boolean,
-        vegOnAmavasya: Boolean,
-        vegOnFestivals: Boolean
-    ) {
+    /** Read and write inside one transaction so quick successive taps cannot overwrite each other. */
+    suspend fun updateRules(change: (UserProfileState) -> UserProfileState) {
         context.dataStore.edit { prefs ->
-            prefs[Keys.BASE_DIET] = baseDietType.name
-            prefs[Keys.RESTRICTED_DAYS] = restrictedWeekdays.map { it.name }.toSet()
-            prefs[Keys.EKADASHI] = vegOnEkadashi
-            prefs[Keys.FALAHARI_EKADASHI] = falahariOnEkadashi
-            prefs[Keys.PRADOSH] = vegOnPradosh
-            prefs[Keys.PURNIMA] = vegOnPurnima
-            prefs[Keys.AMAVASYA] = vegOnAmavasya
-            prefs[Keys.FESTIVALS] = vegOnFestivals
+            val next = change(toProfile(prefs))
+            prefs[Keys.BASE_DIET] = next.baseDietType.name
+            prefs[Keys.RESTRICTED_DAYS] = next.restrictedWeekdays.map { it.name }.toSet()
+            prefs[Keys.EKADASHI] = next.vegOnEkadashi
+            prefs[Keys.FALAHARI_EKADASHI] = next.falahariOnEkadashi
+            prefs[Keys.PRADOSH] = next.vegOnPradosh
+            prefs[Keys.PURNIMA] = next.vegOnPurnima
+            prefs[Keys.AMAVASYA] = next.vegOnAmavasya
+            prefs[Keys.FESTIVALS] = next.vegOnFestivals
         }
+    }
+
+    suspend fun toggleFoodAddition(name: String) {
+        val current = userStateFlow.first().selectedFoodAdditions
+        updateFoodPreferences(if (name in current) current - name else current + name)
     }
 }

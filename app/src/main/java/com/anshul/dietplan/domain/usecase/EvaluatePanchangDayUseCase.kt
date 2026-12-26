@@ -24,6 +24,10 @@ data class UserPanchangRules(
 class EvaluatePanchangDayUseCase {
     operator fun invoke(panchang: PanchangDayInfo, rules: UserPanchangRules): Pair<ResolvedDayDiet, String> {
         if (rules.baseDietType == BaseDietType.PURE_VEG) {
+            // A vegetarian profile can still observe the Ekadashi fast.
+            if (panchang.isEkadashi && rules.falahariOnEkadashi) {
+                return ResolvedDayDiet.FALAHARI_VRAT to "Ekadashi Vrat (${panchang.tithiName})"
+            }
             return ResolvedDayDiet.PURE_VEG to "Pure Vegetarian Profile"
         }
         if (rules.baseDietType == BaseDietType.NON_VEG) {

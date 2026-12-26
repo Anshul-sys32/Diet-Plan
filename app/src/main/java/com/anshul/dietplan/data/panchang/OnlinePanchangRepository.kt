@@ -71,7 +71,7 @@ class OnlinePanchangRepository {
                 karanaName = karana,
                 sunrise = sunrise,
                 fetchedAt = System.currentTimeMillis()
-            )
+            ).also { it.toPanchangDayInfo() }
         } finally {
             connection.disconnect()
         }
@@ -80,18 +80,21 @@ class OnlinePanchangRepository {
 
 fun PanchangCacheEntity.toPanchangDayInfo(): PanchangDayInfo {
     val parsedDate = LocalDate.parse(date)
-    val half = Paksha.valueOf(paksha.uppercase(Locale.ROOT))
+    val half = Paksha.valueOf(paksha.trim().uppercase(Locale.ROOT))
+    // The service may number each fortnight 1–15; the app uses 1–30 throughout.
+    val number = if (half == Paksha.KRISHNA && tithiNumber <= 15) tithiNumber + 15 else tithiNumber
+    require(number in 1..30) { "Unknown tithi $tithiNumber" }
     val label = "${half.name.lowercase().replaceFirstChar { it.uppercase() }} $tithiName"
     return PanchangDayInfo(
         date = parsedDate,
         dayOfWeek = parsedDate.dayOfWeek,
-        tithiNumber = tithiNumber,
+        tithiNumber = number,
         paksha = half,
         tithiName = label,
-        isEkadashi = tithiNumber == 11 || tithiNumber == 26,
-        isPradosh = tithiNumber == 13 || tithiNumber == 28,
-        isPurnima = tithiNumber == 15,
-        isAmavasya = tithiNumber == 30,
+        isEkadashi = number == 11 || number == 26,
+        isPradosh = number == 13 || number == 28,
+        isPurnima = number == 15,
+        isAmavasya = number == 30,
         nakshatraName = nakshatraName,
         yogaName = yogaName,
         karanaName = karanaName,
