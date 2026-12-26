@@ -84,14 +84,16 @@ fun RulesScreen(state: DietUiState, viewModel: MainViewModel) {
                                         BaseDietType.PURE_VEG -> "Pure veg"
                                         BaseDietType.EGGETARIAN -> "Eggetarian"
                                         BaseDietType.NON_VEG -> "Always non-veg"
-                                        BaseDietType.PANCHANG_FLEX -> "Non-veg with Panchang rules"\n                                        BaseDietType.CUSTOM -> "Custom plan"
+                                        BaseDietType.PANCHANG_FLEX -> "Non-veg with Panchang rules"
+                                        BaseDietType.CUSTOM -> "Custom plan"
                                     }
                                 )
                             }
                         )
                     }
                 }
-                if (diet == BaseDietType.NON_VEG) Hint("Panchang restrictions are off for this diet type.")\n                if (diet == BaseDietType.CUSTOM) Hint("Your custom meals replace the generated menu. Panchang rules will not modify your food choices.")
+                if (diet == BaseDietType.NON_VEG) Hint("Panchang restrictions are off for this diet type.")
+                if (diet == BaseDietType.CUSTOM) Hint("Your custom meals replace the generated menu. Panchang rules will not modify your food choices.")
             }
         }
         if (flexible) {
