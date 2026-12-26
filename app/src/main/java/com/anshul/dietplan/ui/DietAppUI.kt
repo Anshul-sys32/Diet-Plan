@@ -5,7 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Info\nimport androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.Tune
@@ -21,13 +22,15 @@ import com.anshul.dietplan.ui.about.AboutScreen
 import com.anshul.dietplan.ui.calendar.CalendarScreen
 import com.anshul.dietplan.ui.dashboard.TodayScreen
 import com.anshul.dietplan.ui.panchang.RulesScreen
-import com.anshul.dietplan.ui.profile.ProfileScreen\nimport com.anshul.dietplan.ui.custom.CustomPlanScreen
+import com.anshul.dietplan.ui.profile.ProfileScreen
+import com.anshul.dietplan.ui.custom.CustomPlanScreen
 
 private enum class Tab(val label: String, val title: String, val icon: ImageVector) {
     TODAY("Today", "Diet Planner", Icons.Outlined.RestaurantMenu),
     CALENDAR("Calendar", "Calendar", Icons.Outlined.CalendarMonth),
     RULES("Rules", "Panchang rules", Icons.Outlined.Tune),
-    PROFILE("Profile", "Profile & goals", Icons.Outlined.Person),\n    CUSTOM("Build", "Custom plan maker", Icons.Outlined.EditNote)
+    PROFILE("Profile", "Profile & goals", Icons.Outlined.Person),
+    CUSTOM("Build", "Custom plan maker", Icons.Outlined.EditNote)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,7 +90,8 @@ fun DietPlannerApp(viewModel: MainViewModel) {
                     tab = Tab.TODAY
                 })
                 Tab.RULES -> RulesScreen(state, viewModel)
-                Tab.PROFILE -> ProfileScreen(state, viewModel)\n                Tab.CUSTOM -> CustomPlanScreen(state, viewModel)
+                Tab.PROFILE -> ProfileScreen(state, viewModel)
+                Tab.CUSTOM -> CustomPlanScreen(state, viewModel)
             }
         }
     }
