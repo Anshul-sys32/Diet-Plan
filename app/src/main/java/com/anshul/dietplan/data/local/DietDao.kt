@@ -57,4 +57,17 @@ abstract class DietDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun saveWaterIntake(entry: WaterIntakeEntity)
+
+    @Query("SELECT milliliters FROM water_intake WHERE date = :date")
+    abstract suspend fun getWaterMl(date: String): Int?
+
+    /** Atomic, so rapid taps are all counted. */
+    @Transaction
+    open suspend fun addWater(date: String, amountMl: Int) {
+        val total = ((getWaterMl(date) ?: 0) + amountMl).coerceIn(0, 20_000)
+        saveWaterIntake(WaterIntakeEntity(date, total))
+    }
+
+    @Query("SELECT * FROM panchang_cache WHERE locationKey = :locationKey AND date >= :from")
+    abstract fun observePanchangFrom(from: String, locationKey: String): Flow<List<PanchangCacheEntity>>
 }

@@ -19,6 +19,7 @@ import com.anshul.dietplan.DietApplication
 import com.anshul.dietplan.MainActivity
 import com.anshul.dietplan.R
 import com.anshul.dietplan.data.panchang.AstronomicalTithiCalculator
+import com.anshul.dietplan.data.panchang.toPanchangDayInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -84,7 +85,10 @@ class PanchangWorker(context: Context, params: WorkerParameters) : CoroutineWork
             val now = ZonedDateTime.now()
             val date = now.toLocalDate()
             if (now.hour >= 6 && !repo.alreadyNotified(date.toString())) {
-                val day = AstronomicalTithiCalculator.getPanchangForDate(date)
+                // Prefer the same Panchang record the app is showing.
+                val dao = (applicationContext as DietApplication).database.dietDao()
+                val day = dao.getPanchang(date.toString(), profile.panchangLocationKey)?.toPanchangDayInfo()
+                    ?: AstronomicalTithiCalculator.getPanchangForDate(date)
                 val message = AlertPolicy.message(day, profile.toPanchangRules())
                 if (message != null && PanchangAlerts.show(applicationContext, message)) {
                     repo.markNotified(date.toString())
