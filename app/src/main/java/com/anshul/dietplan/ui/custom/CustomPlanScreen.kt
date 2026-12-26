@@ -2,6 +2,7 @@ package com.anshul.dietplan.ui.custom
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
@@ -15,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.anshul.dietplan.data.local.FoodItemEntity
 import com.anshul.dietplan.ui.DietUiState
 import com.anshul.dietplan.ui.MainViewModel
+import com.anshul.dietplan.domain.usecase.portion
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
