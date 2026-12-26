@@ -251,7 +251,7 @@ class MainViewModel(
         viewModelScope.launch { prefsRepo.toggleFoodAddition(name) }
     }
 
-    fun saveCustomPlan(json: String) {\n        viewModelScope.launch { prefsRepo.saveCustomPlan(json) }\n    }\n\n    fun saveCustomPlan(json: String) {
+    fun saveCustomPlan(json: String) {
         viewModelScope.launch { prefsRepo.saveCustomPlan(json) }
     }
 
