@@ -3,7 +3,7 @@ package com.anshul.dietplan.domain.usecase
 import com.anshul.dietplan.data.panchang.PanchangDayInfo
 import java.time.DayOfWeek
 
-enum class BaseDietType { PURE_VEG, EGGETARIAN, NON_VEG, PANCHANG_FLEX }
+enum class BaseDietType { PURE_VEG, EGGETARIAN, NON_VEG, PANCHANG_FLEX, CUSTOM }
 enum class ResolvedDayDiet { NON_VEG_ALLOWED, EGGS_ONLY, PURE_VEG, FALAHARI_VRAT }
 
 data class UserPanchangRules(
@@ -29,6 +29,9 @@ class EvaluatePanchangDayUseCase {
                 return ResolvedDayDiet.FALAHARI_VRAT to "Ekadashi Vrat (${panchang.tithiName})"
             }
             return ResolvedDayDiet.PURE_VEG to "Pure Vegetarian Profile"
+        }
+        if (rules.baseDietType == BaseDietType.CUSTOM) {
+            return ResolvedDayDiet.NON_VEG_ALLOWED to "Custom plan (Panchang restrictions disabled)"
         }
         if (rules.baseDietType == BaseDietType.NON_VEG) {
             return ResolvedDayDiet.NON_VEG_ALLOWED to "Unrestricted Non-Veg Profile (${panchang.tithiName})"
