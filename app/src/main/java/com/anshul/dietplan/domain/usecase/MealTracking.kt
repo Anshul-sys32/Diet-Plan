@@ -53,11 +53,21 @@ class MealTracking(private val foods: List<FoodItemEntity>) {
         logs: Map<Int, PlannedMeal>,
         swaps: List<MealSwapEntity>
     ): TrackedDay {
-        val saved = swaps.filter { it.date == base.panchang.date.toString() }
+        val custom = base.resolvedDiet == ResolvedDayDiet.CUSTOM
+        val saved = swaps.filter { !custom && it.date == base.panchang.date.toString() }
             .associate { (it.slot to it.original) to it.replacement }
         val choices = mutableMapOf<Pair<Int, Int>, MealChoices>()
+        val completed = mutableSetOf<Int>()
+        val used = mutableSetOf<Int>()
         val meals = base.meals.mapIndexed { slot, meal ->
-            logs[slot]?.let { return@mapIndexed it }
+            val key = meal.logKey ?: slot
+            logs[key]?.let {
+                completed.add(slot)
+                used.add(key)
+                return@mapIndexed it.copy(logKey = meal.logKey)
+            }
+            // People choose their own foods in a custom plan, so there is nothing to swap.
+            if (custom) return@mapIndexed meal
             val options = meal.items.map { portions(it, base.resolvedDiet) }
             val items = meal.items.mapIndexed { index, original ->
                 val name = saved[slot to original.foodName]
@@ -72,7 +82,12 @@ class MealTracking(private val foods: List<FoodItemEntity>) {
                 }
             }
             meal.copy(items = items)
+        }.toMutableList()
+        // Food already eaten still counts after its meal is deleted or the diet type changes.
+        logs.filterKeys { it !in used }.toSortedMap().forEach { (key, meal) ->
+            completed.add(meals.size)
+            meals.add(meal.copy(logKey = key))
         }
-        return TrackedDay(base.copy(meals = meals), logs.keys.filter { it in meals.indices }.toSet(), choices)
+        return TrackedDay(base.copy(meals = meals), completed, choices)
     }
 }

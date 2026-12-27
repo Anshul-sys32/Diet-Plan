@@ -241,7 +241,7 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun saveCustomPlan(json: String) {
-        context.dataStore.edit { it[Keys.CUSTOM_PLAN] = json.take(200_000) }
+        context.dataStore.edit { if (json.length <= 200_000) it[Keys.CUSTOM_PLAN] = json }
     }
 
     suspend fun toggleFoodAddition(name: String) {

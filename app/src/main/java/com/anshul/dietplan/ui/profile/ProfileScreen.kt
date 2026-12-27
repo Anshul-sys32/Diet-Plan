@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.anshul.dietplan.data.repository.ActivityLevel
 import com.anshul.dietplan.data.repository.FitnessGoal
 import com.anshul.dietplan.data.repository.Sex
+import com.anshul.dietplan.domain.usecase.BaseDietType
 import com.anshul.dietplan.domain.usecase.MacroCalculatorUseCase
 import com.anshul.dietplan.ui.DietUiState
 import com.anshul.dietplan.ui.Hint
@@ -84,7 +85,9 @@ fun ProfileScreen(state: DietUiState, viewModel: MainViewModel) {
             }
         }
         item {
-            SectionCard(title = "Seeds and dry fruits", subtitle = "Added to your evening snack.") {
+            SectionCard(title = "Seeds and dry fruits", subtitle = if (p.baseDietType == BaseDietType.CUSTOM) {
+                "Not used while your custom plan is active."
+            } else "Added to your evening snack.") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (seeds + dryFruits).forEach { food ->
                         FilterChip(

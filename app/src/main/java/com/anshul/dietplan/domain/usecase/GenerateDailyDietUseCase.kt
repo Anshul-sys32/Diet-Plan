@@ -18,7 +18,9 @@ data class MealItem(
 data class PlannedMeal(
     val slotTitle: String,
     val timing: String,
-    val items: List<MealItem>
+    val items: List<MealItem>,
+    /** Key for eaten logs; null means the meal's position, as used by the generated menu. */
+    val logKey: Int? = null
 ) {
     val totalCalories: Int get() = items.sumOf { it.calories }
     val totalProtein: Int get() = items.sumOf { it.protein }
