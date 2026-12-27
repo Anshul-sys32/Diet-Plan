@@ -1,0 +1,10 @@
+Diet-Plan 1.4.1
+
+Calorie calculator
+- Removed the meal name and meal time fields from the calorie calculator for a cleaner food-entry flow.
+- Kept meal names and optional times available in the custom plan maker.
+
+Food selection
+- Added a rounded outlined border to the food choice control for clearer visual separation.
+
+This release is a focused UI refinement. Nutrition values remain estimates and may vary by food variety, brand and preparation.
