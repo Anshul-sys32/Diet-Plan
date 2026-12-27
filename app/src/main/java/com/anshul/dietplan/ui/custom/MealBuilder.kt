@@ -38,8 +38,8 @@ fun starterMeals(foods: List<FoodItemEntity>) = listOf(
 fun LazyListScope.mealBuilder(
     meals: List<DraftMeal>,
     foods: List<FoodItemEntity>,
-    onChange: (List<DraftMeal>) -> Unit,
-    showMealDetails: Boolean = true
+    showMealDetails: Boolean = true,
+    onChange: (List<DraftMeal>) -> Unit
 ) {
     item { TotalsHero(meals, foods) }
     item { MicronutrientCard(meals, foods) }
