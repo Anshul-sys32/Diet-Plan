@@ -54,7 +54,12 @@ class CalorieCalculatorActivity : ComponentActivity() {
                     Box(Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
                         ScreenList {
                             item { Hint("Add what you ate or plan to eat. Nothing here is saved to your plan.") }
-                            mealBuilder(CustomPlan.decode(draft), foods) { draft = CustomPlan.encode(it) }
+                            mealBuilder(
+                                meals = CustomPlan.decode(draft),
+                                foods = foods,
+                                onChange = { draft = CustomPlan.encode(it) },
+                                showMealDetails = false
+                            )
                         }
                     }
                 }
