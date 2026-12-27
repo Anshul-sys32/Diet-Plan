@@ -38,7 +38,8 @@ fun starterMeals(foods: List<FoodItemEntity>) = listOf(
 fun LazyListScope.mealBuilder(
     meals: List<DraftMeal>,
     foods: List<FoodItemEntity>,
-    onChange: (List<DraftMeal>) -> Unit
+    onChange: (List<DraftMeal>) -> Unit,
+    showMealDetails: Boolean = true
 ) {
     item { TotalsHero(meals, foods) }
     item { MicronutrientCard(meals, foods) }
@@ -47,6 +48,7 @@ fun LazyListScope.mealBuilder(
             meal = meal,
             foods = foods,
             canDelete = meals.size > 1,
+            showMealDetails = showMealDetails,
             onChange = { changed -> onChange(meals.toMutableList().also { it[index] = changed }) },
             onDelete = { onChange(meals.filterIndexed { i, _ -> i != index }) }
         )
@@ -134,6 +136,7 @@ private fun MealEditor(
     meal: DraftMeal,
     foods: List<FoodItemEntity>,
     canDelete: Boolean,
+    showMealDetails: Boolean,
     onChange: (DraftMeal) -> Unit,
     onDelete: () -> Unit
 ) {
@@ -150,16 +153,23 @@ private fun MealEditor(
                 Icon(Icons.Outlined.Delete, "Delete meal")
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(meal.title, { onChange(meal.copy(title = it.take(50))) },
-                label = { Text("Meal name") }, singleLine = true, modifier = Modifier.weight(1.4f))
-            OutlinedTextField(meal.time, { onChange(meal.copy(time = it.take(30))) },
-                label = { Text("Time") }, singleLine = true, modifier = Modifier.weight(1f))
+        if (showMealDetails) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(meal.title, { onChange(meal.copy(title = it.take(50))) },
+                    label = { Text("Meal name") }, singleLine = true, modifier = Modifier.weight(1.4f))
+                OutlinedTextField(meal.time, { onChange(meal.copy(time = it.take(30))) },
+                    label = { Text("Time") }, singleLine = true, modifier = Modifier.weight(1f))
+            }
         }
         meal.items.forEachIndexed { index, row ->
             HorizontalDivider()
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { picking = index }, modifier = Modifier.weight(1f)) {
+                OutlinedButton(
+                    onClick = { picking = index },
+                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.medium,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                ) {
                     Text(row.food.ifBlank { "Choose food" }, Modifier.fillMaxWidth())
                 }
                 OutlinedTextField(
