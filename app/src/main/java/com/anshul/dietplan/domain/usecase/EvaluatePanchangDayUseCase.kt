@@ -4,7 +4,7 @@ import com.anshul.dietplan.data.panchang.PanchangDayInfo
 import java.time.DayOfWeek
 
 enum class BaseDietType { PURE_VEG, EGGETARIAN, NON_VEG, PANCHANG_FLEX, CUSTOM }
-enum class ResolvedDayDiet { NON_VEG_ALLOWED, EGGS_ONLY, PURE_VEG, FALAHARI_VRAT }
+enum class ResolvedDayDiet { NON_VEG_ALLOWED, EGGS_ONLY, PURE_VEG, FALAHARI_VRAT, CUSTOM }
 
 data class UserPanchangRules(
     val baseDietType: BaseDietType,
@@ -31,7 +31,7 @@ class EvaluatePanchangDayUseCase {
             return ResolvedDayDiet.PURE_VEG to "Pure Vegetarian Profile"
         }
         if (rules.baseDietType == BaseDietType.CUSTOM) {
-            return ResolvedDayDiet.NON_VEG_ALLOWED to "Custom plan (Panchang restrictions disabled)"
+            return ResolvedDayDiet.CUSTOM to "Your meals · Panchang rules do not change them"
         }
         if (rules.baseDietType == BaseDietType.NON_VEG) {
             return ResolvedDayDiet.NON_VEG_ALLOWED to "Unrestricted Non-Veg Profile (${panchang.tithiName})"

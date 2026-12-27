@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -30,7 +31,7 @@ private enum class Tab(val label: String, val title: String, val icon: ImageVect
     CALENDAR("Calendar", "Calendar", Icons.Outlined.CalendarMonth),
     RULES("Rules", "Panchang rules", Icons.Outlined.Tune),
     PROFILE("Profile", "Profile & goals", Icons.Outlined.Person),
-    CUSTOM("Build", "Custom plan maker", Icons.Outlined.EditNote)
+    CUSTOM("Build", "Custom plan", Icons.Outlined.EditNote)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,6 +40,8 @@ fun DietPlannerApp(viewModel: MainViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     var about by rememberSaveable { mutableStateOf(false) }
+    // Keeps each tab's unsaved input and scroll position while another tab is shown.
+    val tabStates = rememberSaveableStateHolder()
     LifecycleResumeEffect(Unit) {
         viewModel.refreshToday()
         onPauseOrDispose { }
@@ -83,15 +86,17 @@ fun DietPlannerApp(viewModel: MainViewModel) {
             val day = state.day
             if (day == null) {
                 CircularProgressIndicator()
-            } else when (tab) {
-                Tab.TODAY -> TodayScreen(state, day, viewModel)
-                Tab.CALENDAR -> CalendarScreen(state, onOpenDay = {
-                    viewModel.selectDate(it)
-                    tab = Tab.TODAY
-                })
-                Tab.RULES -> RulesScreen(state, viewModel)
-                Tab.PROFILE -> ProfileScreen(state, viewModel)
-                Tab.CUSTOM -> CustomPlanScreen(state, viewModel)
+            } else tabStates.SaveableStateProvider(tab.name) {
+                when (tab) {
+                    Tab.TODAY -> TodayScreen(state, day, viewModel, onEditCustomPlan = { tab = Tab.CUSTOM })
+                    Tab.CALENDAR -> CalendarScreen(state, onOpenDay = {
+                        viewModel.selectDate(it)
+                        tab = Tab.TODAY
+                    })
+                    Tab.RULES -> RulesScreen(state, viewModel)
+                    Tab.PROFILE -> ProfileScreen(state, viewModel)
+                    Tab.CUSTOM -> CustomPlanScreen(state, viewModel)
+                }
             }
         }
     }

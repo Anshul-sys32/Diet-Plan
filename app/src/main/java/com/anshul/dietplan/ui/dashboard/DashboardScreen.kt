@@ -1,5 +1,6 @@
 package com.anshul.dietplan.ui.dashboard
 
+import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
@@ -35,6 +37,7 @@ import com.anshul.dietplan.domain.usecase.TrackedDay
 import com.anshul.dietplan.ui.DietUiState
 import com.anshul.dietplan.ui.Hint
 import com.anshul.dietplan.ui.MainViewModel
+import com.anshul.dietplan.ui.calculator.CalorieCalculatorActivity
 import com.anshul.dietplan.ui.ScreenList
 import com.anshul.dietplan.ui.SectionCard
 import com.anshul.dietplan.ui.shareText
@@ -44,14 +47,37 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun TodayScreen(state: DietUiState, day: TrackedDay, viewModel: MainViewModel) {
+fun TodayScreen(
+    state: DietUiState,
+    day: TrackedDay,
+    viewModel: MainViewModel,
+    onEditCustomPlan: () -> Unit
+) {
+    val context = LocalContext.current
     val plan = day.plan
     ScreenList {
         item { DateBar(state, viewModel) }
         item { DayBanner(state, day, viewModel::refreshPanchang) }
+        item {
+            Button(
+                onClick = { context.startActivity(Intent(context, CalorieCalculatorActivity::class.java)) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+            ) {
+                Icon(Icons.Outlined.Calculate, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Calculate Calorie")
+            }
+        }
         item { NutritionCard(day) }
         item { WaterCard(state, viewModel::addWater) }
         item { MealsHeader(day) }
+        if (plan.meals.isEmpty()) {
+            item {
+                SectionCard(title = "No custom meals yet", subtitle = "Build your plan to see it here.") {
+                    FilledTonalButton(onClick = onEditCustomPlan) { Text("Build my plan") }
+                }
+            }
+        }
         itemsIndexed(plan.meals) { slot, _ ->
             MealCard(day, slot, state.today, viewModel::checkMeal, viewModel::swapFood)
         }

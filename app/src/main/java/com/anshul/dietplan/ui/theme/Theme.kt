@@ -79,4 +79,6 @@ fun ResolvedDayDiet.style() = when (this) {
         DayStyle("Pure veg day", "Veg", Color(0xFF123F36), Color(0xFF26704F))
     ResolvedDayDiet.FALAHARI_VRAT ->
         DayStyle("Falahari vrat", "Vrat", Color(0xFF4A2A6B), Color(0xFF70468F))
+    ResolvedDayDiet.CUSTOM ->
+        DayStyle("Custom plan", "Custom", Color(0xFF1C4260), Color(0xFF2F6690))
 }
