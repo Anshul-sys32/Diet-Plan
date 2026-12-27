@@ -1,0 +1,17 @@
+Diet-Plan 1.4.0
+
+Wellness and daily tracking
+- Added a Wellness area with online Panchang details and locally cached calendar data.
+- Added daily hydration tracking with a configurable hydration goal.
+- Saved profile details, hydration goals and Panchang location preferences across launches.
+
+Food planning improvements
+- Expanded the food catalogue with seed and dry-fruit choices.
+- Remember food selections and apply those preferences to meal plans.
+- Retained the custom meal planner introduced in 1.3.0, including named meals, gram-based portions and automatic nutrition estimates.
+
+Reliability
+- Added and extended local Room caching for food and Panchang data.
+- Improved persistence of user selections and planning preferences.
+
+Nutrition values are estimates and may vary by food variety, brand and preparation. Micronutrient totals include only foods with available nutrient profiles.
